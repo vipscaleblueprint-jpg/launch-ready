@@ -1,0 +1,278 @@
+import { useRef, useState } from 'react'
+import useMagnet from '../hooks/useMagnet'
+import BurningText from './BurningText'
+
+/*
+ * The hero is laid out on a fixed 1920 × 1080 artboard — the same size as the
+ * Canva design — so every position and size below is in Canva pixels.
+ * `--u` is one artboard pixel; the artboard scales to fit the viewport
+ * (like Canva's presentation view), anchored to the bottom so the portrait
+ * always meets the bottom edge.
+ */
+const u = (n) => `calc(${n} * var(--u))`
+
+const SLAAAY = { left: 1050, top: 232, size: 40 }
+
+// Magnet pull for the buttons (React Bits' spring and tilt; the strength is
+// lowered for these wide buttons so a button never runs into its neighbour).
+const MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
+
+// Canva's watermark face is narrower than Anton; squeeze Anton to match.
+const WATERMARK_SQUEEZE = 0.76
+
+// Subtle grunge speckle used on the JENESIA / RED watermark.
+const WATERMARK_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'>
+    <filter id='n'>
+      <feTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='3' seed='7'/>
+      <feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  14 0 0 0 -9.6'/>
+    </filter>
+    <rect width='160' height='160' fill='#f0f0f0'/>
+    <rect width='160' height='160' filter='url(#n)'/>
+  </svg>`,
+)}")`
+
+export default function HeroSection({ onViewPortfolio }) {
+  const [portraitFailed, setPortraitFailed] = useState(false)
+  // "Slaaay" catches fire while either button is hovered or focused.
+  const [ctaActive, setCtaActive] = useState(false)
+  const hireRef = useMagnet(MAGNET)
+  const portfolioRef = useMagnet(MAGNET)
+  const ctaHandlers = {
+    onMouseEnter: () => setCtaActive(true),
+    onMouseLeave: () => setCtaActive(false),
+    onFocus: () => setCtaActive(true),
+    onBlur: () => setCtaActive(false),
+  }
+  const watermarkRef = useRef(null)
+
+  // The watermark tilts toward the cursor anywhere in the hero section.
+  const handleTiltMove = (e) => {
+    const el = watermarkRef.current
+    if (!el) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / rect.width - 0.5
+    const y = (e.clientY - rect.top) / rect.height - 0.5
+    const rotateX = (-y * 16).toFixed(2)
+    const rotateY = (x * 16).toFixed(2)
+    el.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`
+  }
+
+  const handleTiltLeave = () => {
+    const el = watermarkRef.current
+    if (!el) return
+    el.style.transform =
+      'perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'
+  }
+
+  const watermarkStyle = {
+    fontSize: u(129.6),
+    backgroundImage: WATERMARK_TEXTURE,
+    backgroundSize: u(160),
+  }
+
+  return (
+    <section
+      id="hero"
+      className="relative h-screen w-screen shrink-0 overflow-hidden bg-white"
+      style={{ '--u': 'min(100vw / 1920, 100vh / 1080)' }}
+      onMouseMove={handleTiltMove}
+      onMouseLeave={handleTiltLeave}
+    >
+      {/* 1920 × 1080 artboard */}
+      <div
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 overflow-hidden"
+        style={{ width: u(1920), height: u(1080) }}
+      >
+        {/* Headline */}
+        <h1
+          className="font-bestie absolute leading-none font-normal whitespace-nowrap text-brand-red select-none"
+          style={{ left: u(627), top: u(117), fontSize: u(103.3) }}
+        >
+          Launch Ready!
+        </h1>
+
+        {/* Tagline */}
+        <p
+          className="absolute leading-none font-black whitespace-nowrap text-[#2d3031]"
+          style={{
+            left: u(666),
+            top: u(265),
+            fontSize: u(36),
+            letterSpacing: '-0.05em',
+          }}
+        >
+          Your Launch Deserves to
+        </p>
+
+        {/* "Slaaay" script + dotted underline */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 147 6"
+          className="pointer-events-none absolute overflow-visible"
+          style={{
+            left: u(1106),
+            top: u(294),
+            width: u(147),
+            height: u(6),
+            transform: 'rotate(-2deg)',
+          }}
+        >
+          <line
+            x1="2.5"
+            y1="3"
+            x2="144.5"
+            y2="3"
+            stroke="#d72638"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeDasharray="0 8.6"
+          />
+        </svg>
+        <span
+          className="absolute z-30 select-none"
+          style={{
+            left: u(SLAAAY.left),
+            top: u(SLAAAY.top),
+            fontSize: u(SLAAAY.size),
+            transform: 'rotate(-5deg)',
+          }}
+        >
+          <BurningText
+            burning={ctaActive}
+            className="font-smooth bg-gradient-to-br from-[#fbc4cb] via-[#e4495c] via-45% to-[#d72638] bg-clip-text leading-none whitespace-nowrap text-transparent"
+            style={{ padding: '0.3em 0.3em 0.5em', letterSpacing: '-0.04em' }}
+          >
+            Slaaay
+          </BurningText>
+        </span>
+
+        {/* Background watermark (tilts toward the cursor anywhere in the hero) */}
+        <div
+          ref={watermarkRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 select-none transition-transform duration-200 ease-out will-change-transform"
+        >
+          <span
+            className="font-display absolute bg-clip-text leading-none text-transparent uppercase"
+            style={{
+              ...watermarkStyle,
+              left: u(502),
+              top: u(506),
+              transform: `scaleX(${WATERMARK_SQUEEZE})`,
+              transformOrigin: 'left',
+            }}
+          >
+            JENESIA
+          </span>
+          <span
+            className="font-display absolute bg-clip-text leading-none text-transparent uppercase"
+            style={{
+              ...watermarkStyle,
+              right: u(1920 - 1280.4),
+              top: u(620),
+              transform: `scaleX(${WATERMARK_SQUEEZE})`,
+              transformOrigin: 'right',
+            }}
+          >
+            RED
+          </span>
+        </div>
+
+        {/* Portrait cutout — placed exactly as in the Canva design */}
+        {!portraitFailed ? (
+          <img
+            src="/hero-portrait.png"
+            alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
+            onError={() => setPortraitFailed(true)}
+            className="pointer-events-none absolute max-w-none select-none"
+            style={{ left: u(442), top: u(57), width: u(956) }}
+          />
+        ) : (
+          <div
+            className="absolute flex flex-col items-center justify-center rounded-t-[200px] border border-b-0 border-dashed border-neutral-300 bg-neutral-50/85 text-center"
+            style={{ left: u(700), top: u(340), width: u(520), bottom: 0 }}
+          >
+            <p className="text-sm font-bold text-neutral-800">
+              Hero Portrait Slot
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              Add your cutout at public/hero-portrait.png
+            </p>
+          </div>
+        )}
+
+        {/* CTAs */}
+        <a
+          ref={hireRef}
+          href="#contact"
+          {...ctaHandlers}
+          className="cta-ring absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
+          style={{
+            left: u(563),
+            top: u(842),
+            width: u(391),
+            height: u(73),
+            borderRadius: u(14),
+            // Inter's capitals sit high in the line; this centres them.
+            paddingTop: u(4.5),
+            fontSize: u(27),
+            letterSpacing: '-0.02em',
+            boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
+          }}
+        >
+          HIRE ME. LET&apos;S TALK!
+        </a>
+
+        <button
+          ref={portfolioRef}
+          type="button"
+          onClick={onViewPortfolio}
+          {...ctaHandlers}
+          className="group absolute inline-flex cursor-pointer items-center justify-center border-solid border-brand-red bg-transparent font-bold whitespace-nowrap text-brand-red transition-[background-color,border-color,color] duration-200 hover:border-[#222222] hover:bg-[#222222] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
+          style={{
+            left: u(979),
+            top: u(842),
+            width: u(378),
+            height: u(73),
+            borderWidth: u(3),
+            borderRadius: u(14),
+            paddingBottom: u(5),
+            fontSize: u(27),
+            letterSpacing: '-0.025em',
+            gap: u(8),
+            boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.08)`,
+          }}
+        >
+          <span>view my portfolio</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="transition-transform duration-200 group-hover:translate-x-1"
+            style={{ width: u(26), height: u(26), marginTop: u(4) }}
+          >
+            <path d="M4 12h15m-6.5-7 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Role tagline — pinned to the viewport corner, sized with the artboard */}
+      <p
+        className="pointer-events-none absolute leading-none font-bold whitespace-nowrap text-[#2d3031]"
+        style={{
+          right: u(46),
+          bottom: u(33),
+          fontSize: u(19),
+          letterSpacing: '-0.045em',
+        }}
+      >
+        Funnel Builder &middot; AI Creatives Designer
+      </p>
+    </section>
+  )
+}

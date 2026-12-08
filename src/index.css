@@ -362,6 +362,15 @@
   }
 }
 
+/* "Take a Look." work carousel */
+.works-card {
+  box-shadow: 0 0 calc(18 * var(--u)) rgba(214, 40, 57, 0.45);
+  transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 350ms ease-out;
+}
+.works-card:hover {
+  translate: 0 calc(-8 * var(--u));
+  box-shadow: 0 0 calc(28 * var(--u)) rgba(214, 40, 57, 0.6);
+}
 /* "Let me Guess..." stage chips: light up (red square, red glow) once the
    rope has passed them. */
 .guess-chip {

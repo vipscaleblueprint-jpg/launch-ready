@@ -7,15 +7,15 @@ import useInView from '../hooks/useInView'
  * together, as a row of slides (photo in a red frame, big step number, title
  * and copy), the next one peeking in at the right.
  *
- * The section pins and scrolling slides the row along, one step at a time
- * (each step holds for a moment, then glides to the next); after the last
- * one the page moves on. The whole section scales to fit the screen height,
+ * The section pins and scrolling slides the row to the left, following the
+ * scroll, so the steps out to the right come into view; after the last one
+ * the page moves on. The whole section scales to fit the screen height,
  * so the heading and a full slide are always in view. Laid out on a
- * 1920 × 1170 artboard (Canva px; `--u` = one px).
+ * 1920 × 1240 artboard (Canva px; `--u` = one px).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
-const HEIGHT = 1170
+const HEIGHT = 1240
 const RED = '#b8192b'
 const PITCH = 1678 // one slide to the next
 // Scroll (Canva px) per step, and a little extra at the end before moving on.
@@ -24,8 +24,8 @@ const END_HOLD = 250
 
 // The photo (a cutout, so her head rises above the frame) at 440 / 814 of
 // its size; the frame clips its sides and bottom.
-const FRAME = { left: 118, top: 370, width: 440, height: 682, radius: 14 }
-const PHOTO_TOP = 93
+const FRAME = { left: 118, top: 440, width: 440, height: 682, radius: 14 }
+const PHOTO_TOP = 163
 
 // Step 01 is from the Canva design; 02–04 are drafts (same photo for now).
 const STEPS = [
@@ -80,7 +80,6 @@ const STEPS = [
 const PIN = STEP * (STEPS.length - 1) + END_HOLD
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 export default function StepsSection() {
   const wrapRef = useRef(null)
@@ -98,11 +97,9 @@ export default function StepsSection() {
       const unit = rect.height / (HEIGHT + PIN)
       // Artboard px scrolled since the section pinned.
       const scrolled = (-rect.top - (HEIGHT * unit - window.innerHeight)) / unit
-      const t = clamp(scrolled / STEP, 0, STEPS.length - 1)
-      // Hold on each step for the first quarter of its scroll, then glide.
-      const i = Math.min(Math.floor(t), STEPS.length - 2)
-      const glide = easeInOut(clamp((t - i - 0.25) / 0.75, 0, 1))
-      track.style.transform = `translate3d(${u(-(i + glide) * PITCH)}, 0, 0)`
+      // The row slides left with the scroll, one slide per STEP.
+      const slid = clamp(scrolled / STEP, 0, STEPS.length - 1)
+      track.style.transform = `translate3d(${u(-slid * PITCH)}, 0, 0)`
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
@@ -147,7 +144,7 @@ export default function StepsSection() {
           className="absolute font-bold whitespace-nowrap"
           style={{
             left: u(109),
-            top: u(44),
+            top: u(114),
             fontSize: u(76),
             lineHeight: u(86),
             letterSpacing: '-0.06em',
@@ -159,8 +156,8 @@ export default function StepsSection() {
             className="font-bestie inline-block font-normal"
             style={{
               color: RED,
-              fontSize: '0.8em',
-              letterSpacing: '-0.01em',
+              fontSize: '0.86em',
+              letterSpacing: '-0.04em',
               transform: 'rotate(-5deg)',
               margin: '0 0.08em 0 0.2em',
             }}
@@ -202,23 +199,32 @@ export default function StepsSection() {
                 }}
               />
 
-              <span
-                className="absolute font-bold leading-none"
-                style={{ left: u(657), top: u(472), fontSize: u(146), letterSpacing: '-0.07em', color: RED }}
-              >
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <h3
-                className="absolute font-bold whitespace-nowrap"
-                style={{ left: u(825), top: u(483), fontSize: u(51.5), lineHeight: u(54), letterSpacing: '-0.06em' }}
-              >
-                {step.title[0]}
-                <br />
-                {step.title[1]}
-              </h3>
+              {/* Step number, with the title just after it */}
+              <div className="absolute flex items-start" style={{ left: u(657), top: u(542) }}>
+                <span
+                  className="font-bold leading-none"
+                  style={{ fontSize: u(146), letterSpacing: '-0.07em', color: RED }}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h3
+                  className="font-bold whitespace-nowrap"
+                  style={{
+                    marginLeft: u(27),
+                    marginTop: u(11),
+                    fontSize: u(51.5),
+                    lineHeight: u(54),
+                    letterSpacing: '-0.06em',
+                  }}
+                >
+                  {step.title[0]}
+                  <br />
+                  {step.title[1]}
+                </h3>
+              </div>
               <div
                 className="absolute font-medium whitespace-nowrap"
-                style={{ left: u(657), top: u(650), fontSize: u(29), lineHeight: u(28.6), letterSpacing: '-0.045em' }}
+                style={{ left: u(657), top: u(720), fontSize: u(29), lineHeight: u(28.6), letterSpacing: '-0.045em' }}
               >
                 {step.body.map((para, k) => (
                   <p key={k} style={{ marginTop: k ? u(31) : 0 }}>
@@ -236,7 +242,7 @@ export default function StepsSection() {
               {i < STEPS.length - 1 && (
                 <span
                   className="absolute block"
-                  style={{ left: u(1664), top: u(286), width: u(2), height: u(1129 - 286), background: 'rgba(255,255,255,0.22)' }}
+                  style={{ left: u(1664), top: u(356), width: u(2), height: u(1199 - 356), background: 'rgba(255,255,255,0.22)' }}
                 />
               )}
             </div>
@@ -246,7 +252,7 @@ export default function StepsSection() {
         {/* Rule along the bottom */}
         <span
           className="absolute right-0 left-0 block"
-          style={{ top: u(1129), height: u(2), background: 'rgba(255,255,255,0.22)' }}
+          style={{ top: u(1199), height: u(2), background: 'rgba(255,255,255,0.22)' }}
         />
       </section>
     </div>

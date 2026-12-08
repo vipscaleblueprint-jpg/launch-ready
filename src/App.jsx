@@ -7,6 +7,7 @@ import PlateSection from './components/PlateSection'
 import PortfolioSection from './components/PortfolioSection'
 import ProofSection from './components/ProofSection'
 import StepsSection from './components/StepsSection'
+import WorksSection from './components/WorksSection'
 import stageBg from './assets/stage-bg.webp'
 
 function App() {
@@ -67,6 +68,7 @@ function App() {
           </div>
           <GuessSection />
           <StepsSection />
+          <WorksSection />
         </div>
       </div>
     </main>

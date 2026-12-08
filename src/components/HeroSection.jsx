@@ -11,6 +11,9 @@ import BurningText from './BurningText'
  */
 const u = (n) => `calc(${n} * var(--u))`
 
+// Staggered fade-in on load (see .hero-fade).
+const fade = (ms) => ({ '--fade-delay': `${ms}ms` })
+
 const SLAAAY = { left: 1050, top: 232, size: 40 }
 
 // Magnet pull for the buttons (React Bits' spring and tilt; the strength is
@@ -86,16 +89,17 @@ export default function HeroSection({ onViewPortfolio }) {
       >
         {/* Headline */}
         <h1
-          className="font-bestie absolute leading-none font-normal whitespace-nowrap text-brand-red select-none"
-          style={{ left: u(627), top: u(117), fontSize: u(103.3) }}
+          className="hero-fade font-bestie absolute leading-none font-normal whitespace-nowrap text-brand-red select-none"
+          style={{ left: u(627), top: u(117), fontSize: u(103.3), ...fade(100) }}
         >
           Launch Ready!
         </h1>
 
         {/* Tagline */}
         <p
-          className="absolute leading-none font-black whitespace-nowrap text-[#2d3031]"
+          className="hero-fade absolute leading-none font-black whitespace-nowrap text-[#2d3031]"
           style={{
+            ...fade(250),
             left: u(666),
             top: u(265),
             fontSize: u(36),
@@ -109,8 +113,9 @@ export default function HeroSection({ onViewPortfolio }) {
         <svg
           aria-hidden="true"
           viewBox="0 0 147 6"
-          className="pointer-events-none absolute overflow-visible"
+          className="hero-fade pointer-events-none absolute overflow-visible"
           style={{
+            ...fade(400),
             left: u(1106),
             top: u(294),
             width: u(147),
@@ -130,8 +135,9 @@ export default function HeroSection({ onViewPortfolio }) {
           />
         </svg>
         <span
-          className="absolute z-30 select-none"
+          className="hero-fade absolute z-30 select-none"
           style={{
+            ...fade(400),
             left: u(SLAAAY.left),
             top: u(SLAAAY.top),
             fontSize: u(SLAAAY.size),
@@ -151,7 +157,8 @@ export default function HeroSection({ onViewPortfolio }) {
         <div
           ref={watermarkRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 select-none transition-transform duration-200 ease-out will-change-transform"
+          className="hero-fade pointer-events-none absolute inset-0 select-none transition-transform duration-200 ease-out will-change-transform"
+          style={fade(550)}
         >
           <span
             className="font-display absolute bg-clip-text leading-none text-transparent uppercase"
@@ -185,8 +192,8 @@ export default function HeroSection({ onViewPortfolio }) {
             src="/hero-portrait.png"
             alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
             onError={() => setPortraitFailed(true)}
-            className="pointer-events-none absolute max-w-none select-none"
-            style={{ left: u(442), top: u(57), width: u(956) }}
+            className="hero-fade pointer-events-none absolute max-w-none select-none"
+            style={{ left: u(442), top: u(57), width: u(956), ...fade(450) }}
           />
         ) : (
           <div
@@ -207,8 +214,9 @@ export default function HeroSection({ onViewPortfolio }) {
           ref={hireRef}
           href="#contact"
           {...ctaHandlers}
-          className="cta-ring absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
+          className="hero-fade cta-ring absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
           style={{
+            ...fade(750),
             left: u(563),
             top: u(842),
             width: u(391),
@@ -229,8 +237,9 @@ export default function HeroSection({ onViewPortfolio }) {
           type="button"
           onClick={onViewPortfolio}
           {...ctaHandlers}
-          className="group absolute inline-flex cursor-pointer items-center justify-center border-solid border-brand-red bg-transparent font-bold whitespace-nowrap text-brand-red transition-[background-color,border-color,color] duration-200 hover:border-[#222222] hover:bg-[#222222] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
+          className="hero-fade group absolute inline-flex cursor-pointer items-center justify-center border-solid border-brand-red bg-transparent font-bold whitespace-nowrap text-brand-red transition-[background-color,border-color,color] duration-200 hover:border-[#222222] hover:bg-[#222222] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
           style={{
+            ...fade(850),
             left: u(979),
             top: u(842),
             width: u(378),
@@ -263,8 +272,9 @@ export default function HeroSection({ onViewPortfolio }) {
 
       {/* Role tagline — pinned to the viewport corner, sized with the artboard */}
       <p
-        className="pointer-events-none absolute leading-none font-bold whitespace-nowrap text-[#2d3031]"
+        className="hero-fade pointer-events-none absolute leading-none font-bold whitespace-nowrap text-[#2d3031]"
         style={{
+          ...fade(1000),
           right: u(46),
           bottom: u(33),
           fontSize: u(19),

@@ -1,6 +1,15 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  getSnapshot,
+  keepPlaying,
+  pauseMusic,
+  playMusic,
+  preloadMusic,
+  subscribe,
+} from '../audio/heroMusic'
 import useMagnet from '../hooks/useMagnet'
 import BurningText from './BurningText'
+import FireCanvas from './FireCanvas'
 
 /*
  * The hero is laid out on a fixed 1920 × 1080 artboard — the same size as the
@@ -47,6 +56,24 @@ export default function HeroSection({ onViewPortfolio }) {
     onFocus: () => setCtaActive(true),
     onBlur: () => setCtaActive(false),
   }
+  // Music plays while a button is hovered, pauses on leave, and (once the
+  // portfolio button is clicked) keeps playing after the hero is gone.
+  useEffect(() => {
+    preloadMusic()
+  }, [])
+
+  useEffect(() => {
+    if (ctaActive) playMusic()
+    else pauseMusic()
+  }, [ctaActive])
+
+  // Browsers hold audio back until the first click/key press; say so when it matters.
+  const soundLocked = useSyncExternalStore(subscribe, getSnapshot).locked
+
+  const handleViewPortfolio = () => {
+    keepPlaying()
+    onViewPortfolio()
+  }
   const watermarkRef = useRef(null)
 
   // The watermark tilts toward the cursor anywhere in the hero section.
@@ -89,7 +116,7 @@ export default function HeroSection({ onViewPortfolio }) {
       >
         {/* Headline */}
         <h1
-          className="hero-fade font-bestie absolute leading-none font-normal whitespace-nowrap text-brand-red select-none"
+          className="hero-fade font-bestie absolute z-10 leading-none font-normal whitespace-nowrap text-brand-red select-none"
           style={{ left: u(627), top: u(117), fontSize: u(103.3), ...fade(100) }}
         >
           Launch Ready!
@@ -97,7 +124,7 @@ export default function HeroSection({ onViewPortfolio }) {
 
         {/* Tagline */}
         <p
-          className="hero-fade absolute leading-none font-black whitespace-nowrap text-[#2d3031]"
+          className="hero-fade absolute z-10 leading-none font-black whitespace-nowrap text-[#2d3031]"
           style={{
             ...fade(250),
             left: u(666),
@@ -186,15 +213,45 @@ export default function HeroSection({ onViewPortfolio }) {
           </span>
         </div>
 
+        {/* Fire behind her (real-time shader; a subtle, semi-transparent glow that flares up while a button is hovered) */}
+        <FireCanvas
+          active={ctaActive}
+          className="pointer-events-none absolute"
+          style={{ left: u(372), bottom: 0, width: u(1200), height: u(700), opacity: 0.6 }}
+        />
+
         {/* Portrait cutout — placed exactly as in the Canva design */}
         {!portraitFailed ? (
-          <img
-            src="/hero-portrait.png"
-            alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
-            onError={() => setPortraitFailed(true)}
-            className="hero-fade pointer-events-none absolute max-w-none select-none"
+          <div
+            className="hero-fade pointer-events-none absolute select-none"
             style={{ left: u(442), top: u(57), width: u(956), ...fade(450) }}
-          />
+          >
+            {/* On hover she beats like a heart. */}
+            <div className="portrait-beat relative" data-on={ctaActive || undefined}>
+              <img
+                src="/hero-portrait.png"
+                alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
+                onError={() => setPortraitFailed(true)}
+                className="relative block w-full max-w-none"
+                // Stays fully opaque underneath while the other pose fades in on
+                // top, then switches off once it's covered — a plain crossfade
+                // would be see-through halfway and show the fire between them.
+                style={{
+                  opacity: ctaActive ? 0 : 1,
+                  transition: ctaActive ? 'opacity 0s linear 320ms' : 'opacity 0s',
+                }}
+              />
+              {/* Same cutout, new pose: fades in while a button is hovered.
+                  Always in the DOM so it's already loaded when needed. */}
+              <img
+                src="/hero-portrait-hover.webp"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 block h-full w-full max-w-none transition-opacity duration-300 ease-out"
+                style={{ opacity: ctaActive ? 1 : 0 }}
+              />
+            </div>
+          </div>
         ) : (
           <div
             className="absolute flex flex-col items-center justify-center rounded-t-[200px] border border-b-0 border-dashed border-neutral-300 bg-neutral-50/85 text-center"
@@ -235,7 +292,7 @@ export default function HeroSection({ onViewPortfolio }) {
         <button
           ref={portfolioRef}
           type="button"
-          onClick={onViewPortfolio}
+          onClick={handleViewPortfolio}
           {...ctaHandlers}
           className="hero-fade group absolute inline-flex cursor-pointer items-center justify-center border-solid border-brand-red bg-transparent font-bold whitespace-nowrap text-brand-red transition-[background-color,border-color,color] duration-200 hover:border-[#222222] hover:bg-[#222222] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
           style={{
@@ -268,6 +325,44 @@ export default function HeroSection({ onViewPortfolio }) {
             <path d="M4 12h15m-6.5-7 7 7-7 7" />
           </svg>
         </button>
+
+        {/* Shown while hovering a button if the browser is still blocking audio */}
+        <div
+          role="status"
+          className="pointer-events-none absolute flex items-center whitespace-nowrap text-white transition-opacity duration-200"
+          style={{
+            left: u(960 - 190),
+            top: u(938),
+            width: u(380),
+            height: u(40),
+            justifyContent: 'center',
+            gap: u(10),
+            borderRadius: u(20),
+            fontSize: u(18),
+            fontWeight: 600,
+            letterSpacing: '-0.01em',
+            background: 'rgba(24,24,24,0.88)',
+            opacity: ctaActive && soundLocked ? 1 : 0,
+            boxShadow: `0 ${u(6)} ${u(20)} rgba(0,0,0,0.25)`,
+          }}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            style={{ width: u(20), height: u(20) }}
+          >
+            <path d="M4 9.5v5h3.4l4.3 3.6a.8.8 0 0 0 1.3-.6V6.5a.8.8 0 0 0-1.3-.6L7.4 9.5H4Z" />
+            <path
+              d="M16 9a4.2 4.2 0 0 1 0 6m2.4-8.4a7.6 7.6 0 0 1 0 10.8"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+          <span>Click anywhere to turn on sound</span>
+        </div>
       </div>
 
       {/* Role tagline — pinned to the viewport corner, sized with the artboard */}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import GuessSection from './components/GuessSection'
+import MusicPlayer from './components/MusicPlayer'
 import HeroSection from './components/HeroSection'
 import HonestSection from './components/HonestSection'
 import PerfectFitBand from './components/PerfectFitBand'
@@ -71,6 +72,9 @@ function App() {
           <WorksSection />
         </div>
       </div>
+
+      {/* Appears once the visitor enters the site; the hero's music carries on */}
+      <MusicPlayer />
     </main>
   )
 }

@@ -60,7 +60,7 @@
   background-clip: text;
   color: transparent;
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.06s ease-out; /* snuffed out almost instantly */
 }
 
 .burn-heat {
@@ -76,26 +76,39 @@
   animation: burn-scroll 0.9s linear infinite;
   animation-play-state: paused;
   transition:
-    opacity 0.35s ease,
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.06s ease-out,
+    transform 0.06s ease-out;
 }
 
 .burn-base {
-  transition: filter 0.35s ease;
+  transition: filter 0.06s ease-out;
+}
+
+/* Each layer gets its own compositor layer, so the scrolling fire gradient
+   repaints only itself instead of the whole text (and its glow) every frame. */
+.burn-base,
+.burn-heat,
+.burn-flames {
+  will-change: transform;
 }
 
 .burn[data-burning] .burn-heat {
   opacity: 1;
+  transition: opacity 0.35s ease;
   animation-play-state: running;
 }
 
 .burn[data-burning] .burn-flames {
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
   opacity: 0.9;
   transform: translateY(-0.12em) scaleY(1.35);
   animation-play-state: running;
 }
 
 .burn[data-burning] .burn-base {
+  transition: filter 0.35s ease;
   filter: drop-shadow(0 0 0.12em rgba(255, 120, 30, 0.75))
     drop-shadow(0 0 0.35em rgba(215, 38, 56, 0.45));
 }
@@ -506,5 +519,166 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-fade {
     animation-name: none;
+  }
+}
+
+/* ── Hero portrait: heartbeat while a button is hovered ───────────────────── */
+.portrait-beat {
+  transform-origin: 50% 70%;
+  /* Own compositor layer: the pulse just scales a ready texture each frame. */
+  will-change: scale;
+}
+.portrait-beat[data-on] {
+  animation: portrait-heartbeat 1.1s ease-in-out infinite;
+}
+/* "lub-dub": a strong pulse, a softer one, then a rest */
+@keyframes portrait-heartbeat {
+  0%,
+  100% {
+    scale: 1;
+  }
+  14% {
+    scale: 1.05;
+  }
+  28% {
+    scale: 1;
+  }
+  42% {
+    scale: 1.032;
+  }
+  60% {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-beat[data-on] {
+    animation: none;
+  }
+}
+
+/* ── Music player ─────────────────────────────────────────────────────────── */
+.mp-enter {
+  animation: mp-enter 600ms 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes mp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+/* Vinyl: grooves, a sheen, and a slow spin while playing */
+.mp-vinyl {
+  background:
+    conic-gradient(
+      from 30deg,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0.22) 40deg,
+      rgba(255, 255, 255, 0) 90deg,
+      rgba(255, 255, 255, 0) 180deg,
+      rgba(255, 255, 255, 0.22) 220deg,
+      rgba(255, 255, 255, 0) 270deg
+    ),
+    repeating-radial-gradient(circle, #1b1b1b 0 2px, #0b0b0b 2px 4px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 6px 16px rgba(0, 0, 0, 0.4);
+  animation: mp-spin 3.2s linear infinite;
+}
+@keyframes mp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Tiny three-bar "playing" indicator next to the status label */
+.mp-eq-mini {
+  height: 100%;
+  transform-origin: bottom;
+  animation: mp-eq-mini 0.9s ease-in-out infinite;
+}
+@keyframes mp-eq-mini {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Seek bar: a thin track filled up to --p, thumb appears on hover/focus */
+.mp-range {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+.mp-range:disabled {
+  cursor: default;
+}
+.mp-range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+.mp-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--color-brand-red) var(--p),
+    rgba(255, 255, 255, 0.18) var(--p)
+  );
+}
+.mp-range::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.mp-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--color-brand-red);
+}
+.mp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+.mp-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+.mp-range:hover::-webkit-slider-thumb,
+.mp-range:focus-visible::-webkit-slider-thumb,
+.mp-range:active::-webkit-slider-thumb {
+  transform: scale(1);
+}
+.mp-range:hover::-moz-range-thumb,
+.mp-range:focus-visible::-moz-range-thumb,
+.mp-range:active::-moz-range-thumb {
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-vinyl,
+  .mp-eq-mini,
+  .mp-enter {
+    animation: none;
   }
 }

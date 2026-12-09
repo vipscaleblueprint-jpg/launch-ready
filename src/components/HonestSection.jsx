@@ -9,10 +9,14 @@ import RedString from './RedString'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
 
 /*
- * Big portrait → "Let's be honest..."
+ * "Know me Personally..." → "Let's be honest..."
  *
- * The section pins while you scroll through it: the big portrait on its white
- * panel shrinks into the photo card of the "Let's be honest..." layout (her
+ * The section opens on a light-grey panel with her smiling portrait, a cat on
+ * her shoulder and the "Know me Personally..." heading (the Funnels Creatives
+ * intro sits just above it, as IntroSection). The
+ * section pins while you scroll through it: those extras fade away as the
+ * panel (turning white) shrinks with the portrait into the photo card of the
+ * "Let's be honest..." layout (her
  * head rising above the card as it gets smaller), then the photo hands over
  *  to the card photo and the heading and quotes blur in. The shrink follows
  * the scroll; the hand-over and the blur-ins are triggered by it and play at
@@ -24,21 +28,23 @@ import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateStrin
 const u = (n) => `calc(${n} * var(--u))`
 
 const HEIGHT = 1500 // the "Let's be honest..." layout
+const FLIP = 1050 // scroll distance (Canva px) of the intro → "Know me Personally..." change
 const SHRINK = 1000 // scroll distance (Canva px) over which the portrait shrinks
 // …then the finished layout stays pinned a little longer, so the heading has
 // time to blur in even when you scroll fast.
 const HOLD = 320
-const PIN = SHRINK + HOLD
+const PIN = FLIP + SHRINK + HOLD
 
 // White panel: full-width panel of the big-portrait section → photo card.
 const PANEL_FROM = { left: PANEL.left, top: -40, right: 1920 - PANEL.right, bottom: 1052, rTop: 0, rBottom: PANEL.radius }
 const PANEL_TO = { left: 701, top: 219, right: 1219, bottom: 741, rTop: 18, rBottom: 18 }
 
-// Big portrait: its Canva placement, and how it moves to match the card photo
-// (head top 971,52 → 962,143 at 0.6× — the card photo's head size).
-const BIG = { left: -15.8, top: 25, width: 1763.5 }
-const BIG_ANCHOR = { x: 971, y: 52 }
-const BIG_TO = { x: 962, y: 143.3, scale: 0.6 }
+// Big portrait: its placement in the intro layout, and how it moves to match
+// the card photo (head top 973,113.6 → 962,143.3 at 0.632× — the card photo's
+// head size).
+const BIG = { left: 36, top: 91, width: 1675 }
+const BIG_ANCHOR = { x: 973, y: 113.6 }
+const BIG_TO = { x: 962, y: 143.3, scale: 0.632 }
 // The card photo, at 518 / 835 Canva px per image px. Its left edge is the
 // card's (701) less the 16 px of bleed.
 const CARD_SCALE = 518 / 835
@@ -48,6 +54,102 @@ const CLIP_TOP = -400
 // Shrink progress at which the big portrait (by then in place) hands over to
 // the card photo, and the copy around the photo blurs in.
 const SWAP_AT = 0.9
+
+// ── Intro layout (light-grey panel): Funnels Creatives ───────────────────────
+const PANEL_GREY = 240 // #f0f0f0 while the layout shows, fading to white
+// Progress (0–1) through the intro stretch at which the portrait changes: the intro extras (cards,
+// lettering, button) have faded out by then, and the Know-me ones fade in after.
+const FADE_END = 0.6 // …the intro extras have faded out by here, the portrait changes,
+const KNOW_IN = 0.6 // …and the Know-me extras start to fade in
+// The intro first holds fully visible while it slowly zooms in from a slightly
+// zoomed-out start (so the whole composition, button included, fits on screen
+// and there's room to scroll before anything fades). Progress (0–1) at
+// which the zoom ends and the fade-out begins, and the starting zoom.
+const HOLD_END = 0.4
+const ZOOM_FROM = 0.88
+// Shrink progress by which the Know-me heading, cat and label have faded away.
+const INTRO_OUT = 0.24
+
+// The two cards are drawn flat (W × H — wide enough that the tilt
+// foreshortens them like a real plane, not a stretched one) and then pinned
+// to four corners (top-left, top-right, bottom-right, bottom-left; Canva px,
+// measured from the design) with a perspective transform, so they tilt like it does.
+//
+// Cards, lettering and button are drawn 10% smaller than in Canva (each
+// shrunk about its own centre) so the screen isn't so crowded.
+const INTRO_SCALE = 0.9
+const scaleQuad = (quad, k) => {
+  const cx = quad.reduce((sum, [x]) => sum + x, 0) / quad.length
+  const cy = quad.reduce((sum, [, y]) => sum + y, 0) / quad.length
+  return quad.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k])
+}
+const CARD_LEFT = {
+  w: 1000,
+  h: 476,
+  quad: scaleQuad([[129, 117.5], [730, 233.4], [730, 476.3], [129, 593]], INTRO_SCALE),
+}
+const CARD_RIGHT = {
+  w: 780,
+  h: 278,
+  quad: scaleQuad(
+    [[1349.7, 515.7], [1863.9, 495.2], [1863.9, 772.7], [1349.7, 698.6]],
+    INTRO_SCALE,
+  ),
+}
+
+// "Funnels Creatives" is drawn flat in this box (Canva px), then pinned to a
+// quad that recedes to the right like the left card — near (left) edge tall,
+// far (right) edge short — so the lettering visibly leans into the scene.
+const LETTER = {
+  x: 300,
+  y: 520,
+  w: 340,
+  h: 480,
+  quad: scaleQuad([[300, 485], [652, 585], [652, 915], [300, 1025]], INTRO_SCALE),
+}
+
+const BUTTON = { top: 920, w: 385 * INTRO_SCALE, h: 72 * INTRO_SCALE, cx: 965.5, margin: 44 }
+
+// Maps the flat rectangle (0,0)–(w,h) onto four points as a CSS matrix3d
+// (use with transform-origin 0 0). Everything in px.
+function quadMatrix(w, h, q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3
+  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3
+  const den = dx1 * dy2 - dx2 * dy1
+  const g = (dx3 * dy2 - dx2 * dy3) / den
+  const hh = (dx1 * dy3 - dx3 * dy1) / den
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3
+  const d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3
+  return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${x0},${y0},0,1)`
+}
+
+// Hover tilt (like the hero's watermark): the cards and lettering lean toward
+// the cursor, each about its own centre. Degrees at the screen edge.
+const TILT = 18
+const quadCentre = (quad) => [
+  quad.reduce((sum, [x]) => sum + x, 0) / quad.length,
+  quad.reduce((sum, [, y]) => sum + y, 0) / quad.length,
+]
+const tiltOrigin = (quad) => {
+  const [x, y] = quadCentre(quad)
+  return `${u(x)} ${u(y)}`
+}
+const TILT_CLASS = 'absolute inset-0 transition-transform duration-200 ease-out will-change-transform'
+
+// Solid dark-grey card face.
+const CARD_FACE = { backgroundColor: '#4d4d4d' }
+
+// ── "Know me Personally..." layout — PLACEHOLDERS, swap for the real artwork:
+//  • KNOW_ME_PORTRAIT: the smiling, hand-on-chin portrait. For now the intro
+//    portrait stands in. Keep it on the same BIG / BIG_ANCHOR placement, or
+//    update those two (the shrink scales about BIG_ANCHOR's head).
+//  • CAT: the cat on her shoulder (now a dashed circle). Centre + size, Canva px.
+//  • HEADING: the red script "Know me Personally..." (position, size, tilt;
+//    the script font is wide, so it's squeezed sideways).
+const KNOW_ME_PORTRAIT = portraitBig
+const CAT = { x: 1300, y: 595, size: 104 }
+const HEADING = { left: 197, top: 205, size: 104, squeeze: 0.4, rotate: -6, color: '#b3182f' }
 
 // Copy: sits in place blurred, and sharpens once you get to it and it's all
 // on screen (blurring again when you scroll back past that point or the
@@ -96,6 +198,29 @@ export default function HonestSection() {
   const bigRef = useRef(null)
   const stringRef = useRef(null)
   const copyRefs = useRef([])
+  // Layers: the intro's (behind / in front of the portrait) and Know-me's.
+  const backRef = useRef(null)
+  const frontRef = useRef(null)
+  const knowBackRef = useRef(null)
+  const knowFrontRef = useRef(null)
+  const introPortraitRef = useRef(null)
+  const leftCardRef = useRef(null)
+  const rightCardRef = useRef(null)
+  const buttonRef = useRef(null)
+  const letterRef = useRef(null)
+  const tiltRefs = useRef([])
+
+  // Hover tilt: lean toward the cursor, anywhere in the section.
+  const handleTilt = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / rect.width - 0.5
+    const y = (e.clientY - rect.top) / rect.height - 0.5
+    const transform = `perspective(${1400 * (rect.width / 1920)}px) rotateX(${(-y * TILT).toFixed(2)}deg) rotateY(${(x * TILT).toFixed(2)}deg)`
+    for (const el of tiltRefs.current) if (el) el.style.transform = transform
+  }
+  const handleTiltLeave = () => {
+    for (const el of tiltRefs.current) if (el) el.style.transform = ''
+  }
 
   useEffect(() => {
     const container = containerRef.current
@@ -120,8 +245,11 @@ export default function HonestSection() {
       const unit = rect.width / 1920 // px per Canva px
       const pinPx = PIN * unit
 
-      // Shrink progress: 0 when the section reaches the top, 1 after SHRINK.
-      const p = clamp01(-rect.top / (SHRINK * unit))
+      // Scroll progress, in Canva px since the section reached the top:
+      // first the intro stretch (q: 0 → 1), then the shrink (p: 0 → 1).
+      const scrolled = -rect.top / unit
+      const q = clamp01(scrolled / FLIP)
+      const p = clamp01((scrolled - FLIP) / SHRINK)
       const e = easeInOut(p)
 
       // Panel
@@ -144,9 +272,69 @@ export default function HonestSection() {
         height: u(B - CLIP_TOP),
         clipPath: `inset(0 round 0 0 ${u(rBottom)} ${u(rBottom)})`,
       })
+      // Light grey while the layout shows, turning white as it shrinks
+      // (and white at the very top, where the white panel above flows in).
+      const grey = Math.round(lerp(PANEL_GREY, 255, e))
       Object.assign(panelRef.current.style, {
         top: u(T - CLIP_TOP),
         borderRadius: `${u(rTop)} ${u(rTop)} 0 0`,
+        background: `linear-gradient(to bottom, #fff 0, rgb(${grey},${grey},${grey}) ${u(100)})`,
+      })
+
+      // Intro extras (cards, lettering, button) stay put while the zoom plays
+      // (q up to HOLD_END), then fade — the cards sliding outward — until
+      // FADE_END; then the portrait changes to the Know-me pose and the Know-me extras fade in, then out again as the shrink begins.
+      const introOut = clamp01((q - HOLD_END) / (FADE_END - HOLD_END))
+      const knowIn = clamp01((q - KNOW_IN) / (1 - KNOW_IN))
+      const knowOut = clamp01(p / INTRO_OUT)
+      for (const [layer, opacity, out] of [
+        [backRef.current, 1 - introOut, introOut],
+        [frontRef.current, 1 - introOut, introOut],
+        [knowBackRef.current, knowIn * (1 - knowOut), knowOut],
+        [knowFrontRef.current, knowIn * (1 - knowOut), knowOut],
+      ]) {
+        Object.assign(layer.style, {
+          left: u(-L),
+          top: u(-CLIP_TOP),
+          opacity: String(opacity),
+          visibility: opacity <= 0 ? 'hidden' : 'visible',
+        })
+        layer.style.setProperty('--out', String(out))
+      }
+      buttonRef.current.style.pointerEvents = introOut < 0.3 ? 'auto' : 'none'
+      // Keep the button fully on screen: pinned at the top of the page panel,
+      // only its first `viewH / unit` Canva px are visible.
+      const viewH = scroller.clientHeight / unit
+      buttonRef.current.style.top = u(Math.min(BUTTON.top, viewH - BUTTON.h - BUTTON.margin))
+      // Zoom: the intro's pieces scale up from ZOOM_FROM to 1 while it holds,
+      // about the bottom-centre of the screen (so nothing slides off it).
+      const zoom = lerp(ZOOM_FROM, 1, easeOut(clamp01(q / HOLD_END)))
+      for (const layer of [backRef.current, frontRef.current]) {
+        Object.assign(layer.style, {
+          transformOrigin: `${u(960)} ${u(viewH)}`,
+          transform: `scale(${zoom})`,
+        })
+      }
+      Object.assign(introPortraitRef.current.style, {
+        transformOrigin: `${u(960 - L)} ${u(viewH - CLIP_TOP)}`,
+        transform: `scale(${zoom})`,
+      })
+      // Pin each flat face (cards, lettering) onto its four corners (px at this size).
+      for (const [ref, face] of [
+        [leftCardRef, CARD_LEFT],
+        [rightCardRef, CARD_RIGHT],
+        [letterRef, LETTER],
+      ]) {
+        const quad = face.quad.map(([x, y]) => [x * unit, y * unit])
+        ref.current.style.transform = quadMatrix(face.w * unit, face.h * unit, quad)
+      }
+      // The portrait changes (instant cut) from the Funnels pose to the Know-me one.
+      const swappedIn = q >= FADE_END
+      introPortraitRef.current.style.visibility = swappedIn ? 'hidden' : 'visible'
+      bigRef.current.style.visibility = swappedIn ? 'visible' : 'hidden'
+      Object.assign(introPortraitRef.current.style, {
+        left: u(BIG.left - L),
+        top: u(BIG.top - CLIP_TOP),
       })
       cardRef.current.style.left = u(CARD.left - L)
       const s = lerp(1, BIG_TO.scale, e)
@@ -222,6 +410,8 @@ export default function HonestSection() {
         id="honest"
         className="sticky top-0 w-full text-white"
         style={{ height: u(HEIGHT) }}
+        onMouseMove={handleTilt}
+        onMouseLeave={handleTiltLeave}
       >
         {/* Red string of fate (under the panel, so it appears as the panel
             shrinks) */}
@@ -242,16 +432,189 @@ export default function HonestSection() {
             portrait shrinking on it and the card photo it hands over to */}
         <div ref={boxRef} className="pointer-events-none absolute">
           <div ref={panelRef} className="absolute right-0 bottom-0 left-0 bg-white" />
+
+          {/* Intro, behind her: two tilted cards and the lettering */}
+          <div
+            ref={backRef}
+            className="pointer-events-none absolute"
+            style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
+          >
+            <div className="absolute inset-0" style={{ transform: 'translateX(calc(var(--out, 0) * -90 * var(--u)))' }}>
+              <div
+                ref={(el) => (tiltRefs.current[0] = el)}
+                className={TILT_CLASS}
+                style={{ transformOrigin: tiltOrigin(CARD_LEFT.quad) }}
+              >
+              <article
+                ref={leftCardRef}
+                className="absolute top-0 left-0 text-white"
+                style={{
+                  width: u(CARD_LEFT.w),
+                  height: u(CARD_LEFT.h),
+                  transformOrigin: '0 0',
+                  borderRadius: u(26),
+                  ...CARD_FACE,
+                }}
+              >
+                <p
+                  className="absolute"
+                  style={{
+                    left: u(42),
+                    top: '50%',
+                    transform: 'translateY(-50%) scaleX(0.92)',
+                    transformOrigin: '0 50%',
+                    fontSize: u(38),
+                    lineHeight: u(46),
+                    letterSpacing: '-0.03em',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Hey, I&rsquo;m Jenesia Red! Your creative partner in
+                  <br />
+                  making your next big launch a whole lot easier. I
+                  <br />
+                  work with coaches, course creators, and digital
+                  <br />
+                  entrepreneurs who have something valuable to
+                  <br />
+                  share but aren&rsquo;t always sure how to bring it all
+                  <br />
+                  together and get it out into the world.
+                </p>
+              </article>
+              </div>
+
+              <div
+                ref={(el) => (tiltRefs.current[1] = el)}
+                className={TILT_CLASS}
+                style={{ transformOrigin: tiltOrigin(CARD_RIGHT.quad) }}
+              >
+              <article
+                ref={rightCardRef}
+                className="absolute top-0 left-0 text-white"
+                style={{
+                  width: u(CARD_RIGHT.w),
+                  height: u(CARD_RIGHT.h),
+                  transformOrigin: '0 0',
+                  borderRadius: u(24),
+                  ...CARD_FACE,
+                }}
+              >
+                <p
+                  className="absolute"
+                  style={{
+                    left: u(89),
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    fontSize: u(22),
+                    lineHeight: u(26.5),
+                    letterSpacing: '-0.03em',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  If you&rsquo;re sitting on an offer but don&rsquo;t know where to start&hellip;
+                  <br />
+                  If the thought of putting everything together feels like a
+                  <br />
+                  project of its own&hellip;
+                  <br />
+                  If you just want someone who knows what they&rsquo;re doing to
+                  <br />
+                  take one big piece of the process off your plate&hellip;
+                  <br />
+                  You&rsquo;re in the right place. Let&rsquo;s turn that offer you&rsquo;ve been
+                  <br />
+                  working on into something you&rsquo;re ready to launch.
+                </p>
+              </article>
+              </div>
+
+              {/* "Funnels Creatives": each word is stretched to fit its box in the design */}
+              <div
+                aria-hidden="true"
+                ref={(el) => (tiltRefs.current[2] = el)}
+                className={TILT_CLASS}
+                style={{ mixBlendMode: 'multiply', transformOrigin: tiltOrigin(LETTER.quad) }}
+              >
+                {/* Flat lettering plane, pinned to LETTER.quad */}
+                <div
+                  ref={letterRef}
+                  className="absolute top-0 left-0"
+                  style={{ width: u(LETTER.w), height: u(LETTER.h), transformOrigin: '0 0' }}
+                >
+                  <svg
+                    viewBox={`${LETTER.x} ${LETTER.y} ${LETTER.w} ${LETTER.h}`}
+                    className="block h-full w-full overflow-visible"
+                  >
+                    <defs>
+                      <linearGradient id="funnels-red" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stopColor="#d72638" />
+                        <stop offset="1" stopColor="#f0506a" />
+                      </linearGradient>
+                    </defs>
+                    {/* Drawn at 200px, then scaled so the glyph bounds land exactly on
+                        the design's boxes (Funnels: 315–618 × 533–768; Creatives: 340–561 × 782–987) */}
+                    <g fill="url(#funnels-red)" className="font-smooth" fontSize="200">
+                      <text transform="translate(314.5 767.2) scale(0.2655 0.778)">Funnels</text>
+                      <text transform="translate(341.1 974.3) scale(0.183 0.6347)">Creatives</text>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          {/* Know me Personally, behind her: the heading (placeholder styling) */}
+          <div
+            ref={knowBackRef}
+            className="pointer-events-none absolute"
+            style={{ width: u(1920), height: u(HEIGHT), opacity: 0, visibility: 'hidden' }}
+          >
+            <div
+              className="absolute inset-0"
+              style={{ transform: 'translateX(calc(var(--out, 0) * -90 * var(--u)))' }}
+            >
+              <h2
+                className="font-smooth absolute leading-none font-normal whitespace-nowrap"
+                style={{
+                  left: u(HEADING.left),
+                  top: u(HEADING.top),
+                  fontSize: u(HEADING.size),
+                  color: HEADING.color,
+                  transform: `rotate(${HEADING.rotate}deg) scaleX(${HEADING.squeeze})`,
+                  transformOrigin: '0 100%',
+                }}
+              >
+                Know me Personally...
+              </h2>
+            </div>
+          </div>
+
+          {/* The portrait: the Funnels pose, which changes to the Know-me one */}
           <img
-            ref={bigRef}
+            ref={introPortraitRef}
             src={portraitBig}
             alt="Portrait of Jenesia Red"
-            className="photo-out absolute max-w-none select-none"
+            className="absolute max-w-none select-none"
+            style={{ width: u(BIG.width) }}
+          />
+          <div
+            ref={bigRef}
+            className="photo-out absolute"
             style={{
               width: u(BIG.width),
+              visibility: 'hidden',
               transformOrigin: `${u(BIG_ANCHOR.x - BIG.left)} ${u(BIG_ANCHOR.y - BIG.top)}`,
             }}
-          />
+          >
+            {/* Placeholder: the intro portrait again */}
+            <img
+              src={KNOW_ME_PORTRAIT}
+              alt="Portrait of Jenesia Red"
+              className="block w-full max-w-none select-none"
+            />
+          </div>
           <img
             ref={cardRef}
             src={portraitCard}
@@ -259,6 +622,72 @@ export default function HonestSection() {
             className="photo-in absolute max-w-none select-none"
             style={{ top: u(CARD.top - CLIP_TOP), width: u(CARD.width) }}
           />
+
+          {/* Intro, in front of her: the hire button */}
+          <div
+            ref={frontRef}
+            className="pointer-events-none absolute"
+            style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
+          >
+            <a
+              ref={buttonRef}
+              href="#contact"
+              className="absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
+              style={{
+                left: u(BUTTON.cx - BUTTON.w / 2),
+                top: u(BUTTON.top), // kept on screen by update()
+                width: u(BUTTON.w),
+                height: u(BUTTON.h),
+                borderRadius: u(14 * INTRO_SCALE),
+                paddingTop: u(4.5 * INTRO_SCALE),
+                fontSize: u(27 * INTRO_SCALE),
+                letterSpacing: '-0.02em',
+                boxShadow: `0 ${u(8)} ${u(26)} rgba(0,0,0,0.14)`,
+              }}
+            >
+              HIRE ME. LET&apos;S TALK &rarr;
+            </a>
+          </div>
+
+          {/* Know me Personally, in front of her: placeholders for the cat on her
+              shoulder and the smiling portrait */}
+          <div
+            ref={knowFrontRef}
+            className="pointer-events-none absolute"
+            style={{ width: u(1920), height: u(HEIGHT), opacity: 0, visibility: 'hidden' }}
+          >
+            <div
+              aria-hidden="true"
+              className="absolute flex items-center justify-center rounded-full border-dashed border-neutral-400 bg-white/60 text-center font-semibold text-neutral-500 uppercase"
+              style={{
+                left: u(CAT.x - CAT.size / 2),
+                top: u(CAT.y - CAT.size / 2),
+                width: u(CAT.size),
+                height: u(CAT.size),
+                borderWidth: u(3),
+                fontSize: u(18),
+                lineHeight: 1.1,
+              }}
+            >
+              cat
+              <br />
+              here
+            </div>
+            <div
+              aria-hidden="true"
+              className="absolute flex items-center rounded-full border-dashed border-neutral-400 bg-white/70 font-semibold whitespace-nowrap text-neutral-500"
+              style={{
+                left: u(160),
+                bottom: u(HEIGHT - 1010),
+                height: u(44),
+                paddingInline: u(22),
+                borderWidth: u(2.5),
+                fontSize: u(20),
+              }}
+            >
+              Placeholder &middot; swap in the smiling portrait
+            </div>
+          </div>
         </div>
 
         <h2

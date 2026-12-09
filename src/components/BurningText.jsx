@@ -5,8 +5,8 @@ import { useId, useMemo, useState } from 'react'
  *
  * Layers (all sized in `em`, so the effect scales with the font size):
  *   1. base   – the normal text (resting gradient)
- *   2. heat   – the same text filled with a scrolling fire gradient, lightly
- *               warped by an animated SVG turbulence filter; fades in on hover
+ *   2. heat   – the same text filled with a scrolling fire gradient; fades
+ *               in on hover (no filter: animated SVG filters are costly)
  *   3. flames – a blurred, stretched copy with a stronger warp that licks
  *               upward and fades out toward the top
  *   4. embers – sparks that float up while the text is burning
@@ -22,7 +22,6 @@ export default function BurningText({ children, className = '', style, burning: 
   const burning = hovered || lit
   const rawId = useId()
   const id = rawId.replace(/[^a-zA-Z0-9_-]/g, '')
-  const flickerId = `burn-flicker-${id}`
   const flameId = `burn-flame-${id}`
 
   // Stable pseudo-random ember layout (no Math.random during render).
@@ -54,34 +53,11 @@ export default function BurningText({ children, className = '', style, burning: 
       {/* Filters: animated turbulence drives the heat shimmer and flames */}
       <svg aria-hidden="true" className="absolute h-0 w-0" focusable="false">
         <defs>
-          <filter id={flickerId} x="-20%" y="-20%" width="140%" height="140%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.07 0.025"
-              numOctaves="2"
-              seed="3"
-              result="noise"
-            >
-              <animate
-                attributeName="baseFrequency"
-                dur="1.6s"
-                values="0.07 0.025;0.1 0.035;0.07 0.025"
-                repeatCount="indefinite"
-              />
-            </feTurbulence>
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="3"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-          <filter id={flameId} x="-30%" y="-80%" width="160%" height="200%">
+          <filter id={flameId} x="-20%" y="-60%" width="140%" height="160%">
             <feTurbulence
               type="fractalNoise"
               baseFrequency="0.09 0.03"
-              numOctaves="3"
+              numOctaves="2"
               seed="8"
               result="noise"
             >
@@ -129,7 +105,7 @@ export default function BurningText({ children, className = '', style, burning: 
       <span
         aria-hidden="true"
         className={`burn-heat ${layer}`}
-        style={{ ...style, filter: `url(#${flickerId})` }}
+        style={style}
       >
         {children}
       </span>

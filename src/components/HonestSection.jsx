@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import portraitBig from '../assets/picsection3.png'
+import portraitKnowMe from '../assets/picsection3.5.png'
+import cat from '../assets/easter3 (1).png'
 // The card photo: just her (the panel is the white card). This copy of picsection4.png has its left and bottom
 // edges stretched out by 16 px so it runs past the card's edges, and no white
 // can show between the photo and the edge of the box.
@@ -29,11 +31,14 @@ const u = (n) => `calc(${n} * var(--u))`
 
 const HEIGHT = 1500 // the "Let's be honest..." layout
 const FLIP = 1050 // scroll distance (Canva px) of the intro → "Know me Personally..." change
+// …then the "Know me Personally..." layout stays pinned this long (Canva px)
+// before the shrink starts, so there's time to take it in.
+const KNOW_HOLD = 650
 const SHRINK = 1000 // scroll distance (Canva px) over which the portrait shrinks
 // …then the finished layout stays pinned a little longer, so the heading has
 // time to blur in even when you scroll fast.
 const HOLD = 320
-const PIN = FLIP + SHRINK + HOLD
+const PIN = FLIP + KNOW_HOLD + SHRINK + HOLD
 
 // White panel: full-width panel of the big-portrait section → photo card.
 const PANEL_FROM = { left: PANEL.left, top: -40, right: 1920 - PANEL.right, bottom: 1052, rTop: 0, rBottom: PANEL.radius }
@@ -147,8 +152,11 @@ const CARD_FACE = { backgroundColor: '#4d4d4d' }
 //  • CAT: the cat on her shoulder (now a dashed circle). Centre + size, Canva px.
 //  • HEADING: the red script "Know me Personally..." (position, size, tilt;
 //    the script font is wide, so it's squeezed sideways).
-const KNOW_ME_PORTRAIT = portraitBig
-const CAT = { x: 1300, y: 595, size: 104 }
+// The smiling portrait, at the intro portrait's scale (0.596 Canva px per
+// image px), placed so her head top lands on BIG_ANCHOR.
+const KNOW_ME = { left: 358, top: 17, width: 2244 * 0.596 }
+// The cat peeking over her shoulder: centre and width, Canva px.
+const CAT = { x: 1420, y: 640, width: 300 }
 const HEADING = { left: 197, top: 205, size: 104, squeeze: 0.4, rotate: -6, color: '#b3182f' }
 
 // Copy: sits in place blurred, and sharpens once you get to it and it's all
@@ -249,8 +257,11 @@ export default function HonestSection() {
       // first the intro stretch (q: 0 → 1), then the shrink (p: 0 → 1).
       const scrolled = -rect.top / unit
       const q = clamp01(scrolled / FLIP)
-      const p = clamp01((scrolled - FLIP) / SHRINK)
+      const p = clamp01((scrolled - FLIP - KNOW_HOLD) / SHRINK)
       const e = easeInOut(p)
+      // Through the Know-me hold (0 → 1): the portrait slowly zooms in while
+      // the heading and the cat drift away, so the scroll always shows.
+      const h = clamp01((scrolled - FLIP) / KNOW_HOLD)
 
       // Panel
       const L = lerp(PANEL_FROM.left, PANEL_TO.left, e)
@@ -300,6 +311,7 @@ export default function HonestSection() {
           visibility: opacity <= 0 ? 'hidden' : 'visible',
         })
         layer.style.setProperty('--out', String(out))
+        layer.style.setProperty('--drift', String(h))
       }
       buttonRef.current.style.pointerEvents = introOut < 0.3 ? 'auto' : 'none'
       // Keep the button fully on screen: pinned at the top of the page panel,
@@ -328,16 +340,24 @@ export default function HonestSection() {
         const quad = face.quad.map(([x, y]) => [x * unit, y * unit])
         ref.current.style.transform = quadMatrix(face.w * unit, face.h * unit, quad)
       }
-      // The portrait changes (instant cut) from the Funnels pose to the Know-me one.
-      const swappedIn = q >= FADE_END
-      introPortraitRef.current.style.visibility = swappedIn ? 'hidden' : 'visible'
-      bigRef.current.style.visibility = swappedIn ? 'visible' : 'hidden'
+      // The portrait cross-fades from the Funnels pose to the Know-me one,
+      // the new one settling in from a little zoomed in.
+      const xf = easeInOut(clamp01((q - (FADE_END - 0.1)) / 0.25))
+      Object.assign(introPortraitRef.current.style, {
+        opacity: String(1 - xf),
+        visibility: xf >= 1 ? 'hidden' : 'visible',
+      })
+      Object.assign(bigRef.current.style, {
+        // (after the hand-over to the card photo, it's hidden)
+        opacity: p >= SWAP_AT ? '0' : String(xf),
+        visibility: xf <= 0 ? 'hidden' : 'visible',
+      })
       Object.assign(introPortraitRef.current.style, {
         left: u(BIG.left - L),
         top: u(BIG.top - CLIP_TOP),
       })
       cardRef.current.style.left = u(CARD.left - L)
-      const s = lerp(1, BIG_TO.scale, e)
+      const s = lerp(1, BIG_TO.scale, e) * lerp(1.06, 1, xf) * (1 + 0.3 * h * (1 - e))
       const dx = lerp(0, BIG_TO.x - BIG_ANCHOR.x, e)
       const dy = lerp(0, BIG_TO.y - BIG_ANCHOR.y, e)
       Object.assign(bigRef.current.style, {
@@ -573,7 +593,12 @@ export default function HonestSection() {
           >
             <div
               className="absolute inset-0"
-              style={{ transform: 'translateX(calc(var(--out, 0) * -90 * var(--u)))' }}
+              style={{
+                transform:
+                  'translate(calc((var(--out, 0) * -90 - var(--drift, 0) * 950) * var(--u)), calc(var(--drift, 0) * -220 * var(--u))) scale(calc(1 - var(--drift, 0) * 0.35))',
+                transformOrigin: `${u(HEADING.left)} ${u(HEADING.top)}`,
+                opacity: 'calc(1 - var(--drift, 0))',
+              }}
             >
               <h2
                 className="font-smooth absolute leading-none font-normal whitespace-nowrap"
@@ -608,12 +633,15 @@ export default function HonestSection() {
               transformOrigin: `${u(BIG_ANCHOR.x - BIG.left)} ${u(BIG_ANCHOR.y - BIG.top)}`,
             }}
           >
-            {/* Placeholder: the intro portrait again */}
+            {/* The smiling, hand-on-chin portrait */}
             <img
-              src={KNOW_ME_PORTRAIT}
-              alt="Portrait of Jenesia Red"
-              className="block w-full max-w-none select-none"
+              src={portraitKnowMe}
+              alt="Jenesia Red smiling, hand at her chin"
+              className="absolute max-w-none select-none"
+              style={{ left: u(KNOW_ME.left), top: u(KNOW_ME.top), width: u(KNOW_ME.width) }}
             />
+            {/* Keeps the box the intro portrait's size (the shrink scales about it) */}
+            <img src={portraitBig} alt="" aria-hidden="true" className="invisible block w-full max-w-none" />
           </div>
           <img
             ref={cardRef}
@@ -649,43 +677,26 @@ export default function HonestSection() {
             </a>
           </div>
 
-          {/* Know me Personally, in front of her: placeholders for the cat on her
-              shoulder and the smiling portrait */}
+          {/* Know me Personally, in front of her: the cat on her shoulder */}
           <div
             ref={knowFrontRef}
             className="pointer-events-none absolute"
             style={{ width: u(1920), height: u(HEIGHT), opacity: 0, visibility: 'hidden' }}
           >
+            {/* The cat, peeking over her shoulder */}
             <div
-              aria-hidden="true"
-              className="absolute flex items-center justify-center rounded-full border-dashed border-neutral-400 bg-white/60 text-center font-semibold text-neutral-500 uppercase"
+              className="absolute"
               style={{
-                left: u(CAT.x - CAT.size / 2),
-                top: u(CAT.y - CAT.size / 2),
-                width: u(CAT.size),
-                height: u(CAT.size),
-                borderWidth: u(3),
-                fontSize: u(18),
-                lineHeight: 1.1,
+                left: u(CAT.x - CAT.width / 2),
+                top: u(CAT.y - (CAT.width * 662) / 924 / 2),
+                width: u(CAT.width),
+                // Wanders off up and to the right through the hold
+                transform:
+                  'translate(calc(var(--drift, 0) * 750 * var(--u)), calc(var(--drift, 0) * -620 * var(--u))) rotate(calc(var(--drift, 0) * 40deg)) scale(calc(1 + var(--drift, 0) * 0.5))',
+                opacity: 'calc(1 - var(--drift, 0))',
               }}
             >
-              cat
-              <br />
-              here
-            </div>
-            <div
-              aria-hidden="true"
-              className="absolute flex items-center rounded-full border-dashed border-neutral-400 bg-white/70 font-semibold whitespace-nowrap text-neutral-500"
-              style={{
-                left: u(160),
-                bottom: u(HEIGHT - 1010),
-                height: u(44),
-                paddingInline: u(22),
-                borderWidth: u(2.5),
-                fontSize: u(20),
-              }}
-            >
-              Placeholder &middot; swap in the smiling portrait
+              <img src={cat} alt="" aria-hidden="true" draggable="false" className="cat-peek block w-full max-w-none select-none" />
             </div>
           </div>
         </div>

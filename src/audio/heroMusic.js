@@ -179,6 +179,14 @@ export function keepPlaying() {
   playMusic()
 }
 
+// "view my portfolio" with the sound switched off: move on in silence (the
+// player widget shows, paused).
+export function commitSilently() {
+  committed = true
+  if (ctx && wanted) pauseNow()
+  emit()
+}
+
 // ── controls used by the MusicPlayer widget ─────────────────────────────────
 export function togglePlayback() {
   if (!ctx) return

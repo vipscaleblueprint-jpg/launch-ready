@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import {
-  getSnapshot,
-  keepPlaying,
-  pauseMusic,
-  playMusic,
-  preloadMusic,
-  subscribe,
-} from '../audio/heroMusic'
+import { commitSilently, getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
 import useMagnet from '../hooks/useMagnet'
 import BurningText from './BurningText'
 import FireCanvas from './FireCanvas'
@@ -27,7 +20,13 @@ const SLAAAY = { left: 1050, top: 232, size: 40 }
 
 // Magnet pull for the buttons (React Bits' spring and tilt; the strength is
 // lowered for these wide buttons so a button never runs into its neighbour).
-const MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
+const MAGNET = {
+  padding: 100,
+  strength: 8,
+  stiffness: 170,
+  damping: 16,
+  tilt: 6,
+}
 
 // Canva's watermark face is narrower than Anton; squeeze Anton to match.
 const WATERMARK_SQUEEZE = 0.76
@@ -46,6 +45,16 @@ const WATERMARK_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(
 
 export default function HeroSection({ onViewPortfolio }) {
   const [portraitFailed, setPortraitFailed] = useState(false)
+  // Everything blurs in together, once the portrait has loaded (or after a
+  // short wait, so a slow connection doesn't hold the page back).
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setReady(true), 2500)
+    return () => clearTimeout(id)
+  }, [])
+  // Sound switch: on, hovering a button plays the music (with lyrics); off,
+  // the hero stays silent.
+  const [soundOn, setSoundOn] = useState(false)
   // "Slaaay" catches fire while either button is hovered or focused.
   const [ctaActive, setCtaActive] = useState(false)
   const hireRef = useMagnet(MAGNET)
@@ -63,15 +72,18 @@ export default function HeroSection({ onViewPortfolio }) {
   }, [])
 
   useEffect(() => {
-    if (ctaActive) playMusic()
+    if (ctaActive && soundOn) playMusic()
     else pauseMusic()
-  }, [ctaActive])
+  }, [ctaActive, soundOn])
 
   // Browsers hold audio back until the first click/key press; say so when it matters.
   const soundLocked = useSyncExternalStore(subscribe, getSnapshot).locked
 
+
+
   const handleViewPortfolio = () => {
-    keepPlaying()
+    if (soundOn) keepPlaying()
+    else commitSilently()
     onViewPortfolio()
   }
   const watermarkRef = useRef(null)
@@ -91,8 +103,7 @@ export default function HeroSection({ onViewPortfolio }) {
   const handleTiltLeave = () => {
     const el = watermarkRef.current
     if (!el) return
-    el.style.transform =
-      'perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'
+    el.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'
   }
 
   const watermarkStyle = {
@@ -105,6 +116,7 @@ export default function HeroSection({ onViewPortfolio }) {
     <section
       id="hero"
       className="relative h-screen w-screen shrink-0 overflow-hidden bg-white"
+      data-ready={ready || undefined}
       style={{ '--u': 'min(100vw / 1920, 100vh / 1080)' }}
       onMouseMove={handleTiltMove}
       onMouseLeave={handleTiltLeave}
@@ -117,7 +129,7 @@ export default function HeroSection({ onViewPortfolio }) {
         {/* Headline */}
         <h1
           className="hero-fade font-bestie absolute z-10 leading-none font-normal whitespace-nowrap text-brand-red select-none"
-          style={{ left: u(627), top: u(117), fontSize: u(103.3), ...fade(100) }}
+          style={{ left: u(627), top: u(117), fontSize: u(103.3), ...fade(0) }}
         >
           Launch Ready!
         </h1>
@@ -126,7 +138,7 @@ export default function HeroSection({ onViewPortfolio }) {
         <p
           className="hero-fade absolute z-10 leading-none font-black whitespace-nowrap text-[#2d3031]"
           style={{
-            ...fade(250),
+            ...fade(0),
             left: u(666),
             top: u(265),
             fontSize: u(36),
@@ -142,7 +154,7 @@ export default function HeroSection({ onViewPortfolio }) {
           viewBox="0 0 147 6"
           className="hero-fade pointer-events-none absolute overflow-visible"
           style={{
-            ...fade(400),
+            ...fade(0),
             left: u(1106),
             top: u(294),
             width: u(147),
@@ -164,7 +176,7 @@ export default function HeroSection({ onViewPortfolio }) {
         <span
           className="hero-fade absolute z-30 select-none"
           style={{
-            ...fade(400),
+            ...fade(0),
             left: u(SLAAAY.left),
             top: u(SLAAAY.top),
             fontSize: u(SLAAAY.size),
@@ -185,7 +197,7 @@ export default function HeroSection({ onViewPortfolio }) {
           ref={watermarkRef}
           aria-hidden="true"
           className="hero-fade pointer-events-none absolute inset-0 select-none transition-transform duration-200 ease-out will-change-transform"
-          style={fade(550)}
+          style={fade(0)}
         >
           <span
             className="font-display absolute bg-clip-text leading-none text-transparent uppercase"
@@ -217,21 +229,34 @@ export default function HeroSection({ onViewPortfolio }) {
         <FireCanvas
           active={ctaActive}
           className="pointer-events-none absolute"
-          style={{ left: u(372), bottom: 0, width: u(1200), height: u(700), opacity: 0.6 }}
+          style={{
+            left: u(372),
+            bottom: 0,
+            width: u(1200),
+            height: u(700),
+            opacity: 0.6,
+          }}
         />
 
         {/* Portrait cutout — placed exactly as in the Canva design */}
         {!portraitFailed ? (
           <div
             className="hero-fade pointer-events-none absolute select-none"
-            style={{ left: u(442), top: u(57), width: u(956), ...fade(450) }}
+            style={{ left: u(442), top: u(57), width: u(956), ...fade(0) }}
           >
             {/* On hover she beats like a heart. */}
-            <div className="portrait-beat relative" data-on={ctaActive || undefined}>
+            <div
+              className="portrait-beat relative"
+              data-on={ctaActive || undefined}
+            >
               <img
                 src="/hero-portrait.png"
                 alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
-                onError={() => setPortraitFailed(true)}
+                onLoad={() => setReady(true)}
+                onError={() => {
+                  setPortraitFailed(true)
+                  setReady(true)
+                }}
                 className="relative block w-full max-w-none"
                 // Stays fully opaque underneath while the other pose fades in on
                 // top, then switches off once it's covered — a plain crossfade
@@ -257,12 +282,8 @@ export default function HeroSection({ onViewPortfolio }) {
             className="absolute flex flex-col items-center justify-center rounded-t-[200px] border border-b-0 border-dashed border-neutral-300 bg-neutral-50/85 text-center"
             style={{ left: u(700), top: u(340), width: u(520), bottom: 0 }}
           >
-            <p className="text-sm font-bold text-neutral-800">
-              Hero Portrait Slot
-            </p>
-            <p className="mt-1 text-xs text-neutral-500">
-              Add your cutout at public/hero-portrait.png
-            </p>
+            <p className="text-sm font-bold text-neutral-800">Hero Portrait Slot</p>
+            <p className="mt-1 text-xs text-neutral-500">Add your cutout at public/hero-portrait.png</p>
           </div>
         )}
 
@@ -273,7 +294,7 @@ export default function HeroSection({ onViewPortfolio }) {
           {...ctaHandlers}
           className="hero-fade cta-ring absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
           style={{
-            ...fade(750),
+            ...fade(0),
             left: u(563),
             top: u(842),
             width: u(391),
@@ -296,7 +317,7 @@ export default function HeroSection({ onViewPortfolio }) {
           {...ctaHandlers}
           className="hero-fade group absolute inline-flex cursor-pointer items-center justify-center border-solid border-brand-red bg-transparent font-bold whitespace-nowrap text-brand-red transition-[background-color,border-color,color] duration-200 hover:border-[#222222] hover:bg-[#222222] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
           style={{
-            ...fade(850),
+            ...fade(0),
             left: u(979),
             top: u(842),
             width: u(378),
@@ -342,16 +363,11 @@ export default function HeroSection({ onViewPortfolio }) {
             fontWeight: 600,
             letterSpacing: '-0.01em',
             background: 'rgba(24,24,24,0.88)',
-            opacity: ctaActive && soundLocked ? 1 : 0,
+            opacity: ctaActive && soundOn && soundLocked ? 1 : 0,
             boxShadow: `0 ${u(6)} ${u(20)} rgba(0,0,0,0.25)`,
           }}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            style={{ width: u(20), height: u(20) }}
-          >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" style={{ width: u(20), height: u(20) }}>
             <path d="M4 9.5v5h3.4l4.3 3.6a.8.8 0 0 0 1.3-.6V6.5a.8.8 0 0 0-1.3-.6L7.4 9.5H4Z" />
             <path
               d="M16 9a4.2 4.2 0 0 1 0 6m2.4-8.4a7.6 7.6 0 0 1 0 10.8"
@@ -365,11 +381,46 @@ export default function HeroSection({ onViewPortfolio }) {
         </div>
       </div>
 
+      {/* Sound on / off, top left */}
+      <div className="hero-fade absolute z-40" style={{ ...fade(0), left: u(46), top: u(36) }}>
+        <button
+          type="button"
+          onClick={() => setSoundOn((v) => !v)}
+          aria-pressed={soundOn}
+          className="glass-pill flex cursor-pointer items-center font-bold whitespace-nowrap text-white"
+          style={{
+            height: u(52),
+            gap: u(10),
+            paddingInline: u(22),
+            borderRadius: u(26),
+            fontSize: u(19),
+            letterSpacing: '-0.02em',
+            background: soundOn ? 'rgba(214,34,54,0.85)' : undefined,
+          }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" style={{ width: u(22), height: u(22) }}>
+            <path d="M4 9.5v5h3.4l4.3 3.6a.8.8 0 0 0 1.3-.6V6.5a.8.8 0 0 0-1.3-.6L7.4 9.5H4Z" />
+            {soundOn ? (
+              <path
+                d="M16 9a4.2 4.2 0 0 1 0 6m2.4-8.4a7.6 7.6 0 0 1 0 10.8"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                fill="none"
+              />
+            ) : (
+              <path d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+            )}
+          </svg>
+          {soundOn ? 'sound on' : 'sound off'}
+        </button>
+      </div>
+
       {/* Role tagline — pinned to the viewport corner, sized with the artboard */}
       <p
         className="hero-fade pointer-events-none absolute leading-none font-bold whitespace-nowrap text-[#2d3031]"
         style={{
-          ...fade(1000),
+          ...fade(0),
           right: u(46),
           bottom: u(33),
           fontSize: u(19),

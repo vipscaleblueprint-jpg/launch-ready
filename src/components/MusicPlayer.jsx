@@ -1,29 +1,28 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  LEVEL_BINS,
   TRACK_TITLE,
-  getLevels,
-  getPosition,
   getSnapshot,
   seekTo,
   subscribe,
-  toggleMute,
   togglePlayback,
 } from '../audio/heroMusic'
 
 /*
- * Floating "now playing" pill that appears once the visitor enters the
- * portfolio (the music keeps playing from the hero). Controls: play/pause,
- * a seekable progress bar, mute, and collapse to a small disc.
- * The equaliser bars are driven by the real audio, and the vinyl spins only
- * while the music plays.
+ * Floating music card that appears once the visitor enters the portfolio
+ * (the music keeps playing from the hero).
+ *
+ * Playing: the cover art spins as a disc, half out of the top of the card,
+ * over a little sound wave and the controls (back to the start, pause,
+ * minimise). Paused: the disc stops, turns back upright and opens out
+ * into the full cover filling the card, with a big play button over it.
+ * Minimised, it's a small spinning disc that opens the card again.
  */
-const BAR_COUNT = 18
-
-const fmt = (s) => {
-  const t = Math.max(0, Math.floor(s))
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
-}
+const ARTIST = 'Grizzy Bub, Nice1ne'
+const CARD_W = 168
+const CARD_H = 134
+const DISC_R = 70 // disc radius (px); its centre is the card's top edge
+const MINI = 64 // minimised disc size (px)
+const SPIN = 360 / 3.2 // degrees per second
 
 function Icon({ children, className = 'size-5' }) {
   return (
@@ -49,109 +48,61 @@ const PauseIcon = (p) => (
     <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
   </Icon>
 )
-const VolumeIcon = ({ muted, ...p }) => (
+const BackIcon = (p) => (
   <Icon {...p}>
-    <path d="M4 9.5v5h3.4l4.3 3.6a.8.8 0 0 0 1.3-.6V6.5a.8.8 0 0 0-1.3-.6L7.4 9.5H4Z" />
-    {muted ? (
-      <path
-        d="m16 9.5 5 5m0-5-5 5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-      />
-    ) : (
-      <path
-        d="M16 9a4.2 4.2 0 0 1 0 6m2.4-8.4a7.6 7.6 0 0 1 0 10.8"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        fill="none"
-      />
-    )}
+    <rect x="5" y="5.5" width="2.6" height="13" rx="1" />
+    <path d="M19 6.6v10.8a1 1 0 0 1-1.55.83l-8.1-5.4a1 1 0 0 1 0-1.66l8.1-5.4A1 1 0 0 1 19 6.6Z" />
+  </Icon>
+)
+const CloseIcon = (p) => (
+  <Icon {...p}>
+    <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
   </Icon>
 )
 
-function Vinyl({ playing, className = '' }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`mp-vinyl relative shrink-0 rounded-full ${className}`}
-      style={{ animationPlayState: playing ? 'running' : 'paused' }}
-    >
-      <span className="absolute inset-[34%] rounded-full bg-brand-red shadow-[inset_0_0_0_2px_rgba(0,0,0,0.25)]" />
-      <span className="absolute inset-[47%] rounded-full bg-[#111]" />
-    </div>
-  )
-}
-
-export default function MusicPlayer() {
-  const { committed, playing, muted, duration } = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-  )
-  const [collapsed, setCollapsed] = useState(false)
-  const [time, setTime] = useState(0)
-  // While dragging the bar we show the drag position and seek on release.
-  const [scrub, setScrub] = useState(null)
-  const barRefs = useRef([])
-  const levels = useRef(new Uint8Array(LEVEL_BINS))
-
-  // Clock (a few times a second) and equaliser (every frame while playing).
+// Spins `el` while `playing`; when paused, eases it back upright.
+function useSpin(ref, playing) {
+  const angle = useRef(0)
   useEffect(() => {
-    if (!committed) return
     let raf = 0
-    let lastTick = 0
-    const smooth = new Array(BAR_COUNT).fill(0)
+    let last = performance.now()
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const frame = (now) => {
-      if (now - lastTick > 200) {
-        lastTick = now
-        setTime(getPosition())
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      if (playing) {
+        if (!reduced) angle.current = (angle.current + SPIN * dt) % 360
+      } else {
+        // Shortest way back to upright.
+        const to = angle.current > 180 ? 360 : 0
+        angle.current += (to - angle.current) * Math.min(1, dt * 14)
+        if (Math.abs(to - angle.current) < 0.05) angle.current = 0
       }
-      getLevels(levels.current)
-      for (let i = 0; i < BAR_COUNT; i++) {
-        // Spread the lower ~60% of the spectrum (where the music lives) over the bars.
-        const bin = 1 + Math.floor((i / BAR_COUNT) * LEVEL_BINS * 0.6)
-        const v = levels.current[bin] / 255
-        smooth[i] += (v - smooth[i]) * 0.35
-        const el = barRefs.current[i]
-        if (el) el.style.transform = `scaleY(${0.12 + smooth[i] * 0.88})`
-      }
-      raf = requestAnimationFrame(frame)
+      if (ref.current) ref.current.style.rotate = `${angle.current}deg`
+      if (playing || angle.current !== 0) raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [committed, collapsed])
+  }, [playing, ref])
+}
+
+export default function MusicPlayer() {
+  const { committed, playing } = useSyncExternalStore(subscribe, getSnapshot)
+  const [collapsed, setCollapsed] = useState(false)
+  const discRef = useRef(null)
+  useSpin(discRef, playing)
 
   if (!committed) return null
 
-  const shown = scrub ?? time
-  const progress = duration ? Math.min(shown / duration, 1) : 0
-
-  const commitScrub = () => {
-    if (scrub !== null) seekTo(scrub)
-    setScrub(null)
-  }
-
-  const playButton = (
-    <button
-      type="button"
-      onClick={togglePlayback}
-      aria-label={playing ? 'Pause music' : 'Play music'}
-      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-[#161616] shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
-    >
-      {playing ? <PauseIcon /> : <PlayIcon className="size-5 translate-x-px" />}
-    </button>
-  )
-
-  const iconButton = (label, onClick, children) => (
+  const ctl = (label, onClick, icon, big = false) => (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-white/60 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+      tabIndex={playing && !collapsed ? 0 : -1}
+      className={`grid shrink-0 cursor-pointer place-items-center rounded-full text-[#d62236] transition-[background-color,scale] duration-150 hover:bg-[#d62236]/12 active:scale-90 focus-visible:outline-2 focus-visible:outline-[#d62236] ${big ? 'size-10' : 'size-8'}`}
     >
-      {children}
+      {icon}
     </button>
   )
 
@@ -159,99 +110,69 @@ export default function MusicPlayer() {
     <div
       role="region"
       aria-label="Music player"
-      className="mp-enter fixed bottom-4 left-4 z-50 flex items-center rounded-full border border-white/10 bg-[#141414]/85 p-2 text-white shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl max-sm:bottom-3 max-sm:left-3"
+      className="mp-enter fixed bottom-4 left-4 z-50 max-sm:bottom-3 max-sm:left-3 max-sm:scale-[0.85] max-sm:origin-bottom-left"
     >
-      <Vinyl playing={playing} className="size-12" />
-
-      {collapsed ? (
-        <div className="flex items-center gap-1 pr-1 pl-2">
-          {playButton}
-          {iconButton(
-            'Expand music player',
-            () => setCollapsed(false),
-            <Icon className="size-4">
-              <path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            </Icon>,
-          )}
+      <div
+        className="mp-card mp-glass relative overflow-hidden"
+        data-paused={playing ? undefined : ''}
+        data-collapsed={collapsed ? '' : undefined}
+        style={{
+          width: collapsed ? MINI : CARD_W,
+          height: collapsed ? MINI : CARD_H,
+          borderRadius: collapsed ? MINI / 2 : 24,
+          '--r': `${DISC_R}px`,
+        }}
+      >
+        {/* Cover: a disc while playing, the whole card when paused */}
+        <div className="mp-cover absolute">
+          {/* On-brand cover art: the page's red/magenta glow on dark, with grooves
+              and the "Launch Ready" script */}
+          <div ref={discRef} className="mp-art grid size-full place-items-center">
+            <span className="mp-art-word font-bestie leading-none text-brand-red">Launch Ready</span>
+          </div>
         </div>
-      ) : (
-        <div className="flex items-center gap-3 pr-1 pl-3">
-          <div className="w-44 min-w-0 max-sm:w-32">
-            <div className="flex items-center gap-1.5 text-[10px] leading-none font-bold tracking-[0.14em] uppercase">
-              <span
-                className={`flex h-2.5 items-end gap-[2px] ${playing ? 'text-brand-red' : 'text-white/35'}`}
-                aria-hidden="true"
-              >
-                {Array.from({ length: 3 }, (_, i) => (
-                  <i
-                    key={i}
-                    className="mp-eq-mini block w-[2px] rounded-full bg-current"
-                    style={{
-                      animationDelay: `${i * 0.18}s`,
-                      animationPlayState: playing ? 'running' : 'paused',
-                    }}
-                  />
-                ))}
-              </span>
-              <span className={playing ? 'text-white/60' : 'text-white/40'}>
-                {playing ? 'Now playing' : 'Paused'}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-[15px] leading-tight font-bold">{TRACK_TITLE}</p>
+        {/* Disc hub */}
+        <span aria-hidden="true" className="mp-hub absolute left-1/2 rounded-full" />
 
-            <div className="mt-1.5 flex items-center gap-2">
-              <input
-                type="range"
-                min={0}
-                max={Math.max(duration, 1)}
-                step={0.1}
-                value={shown}
-                disabled={!duration}
-                aria-label="Seek"
-                aria-valuetext={`${fmt(shown)} of ${fmt(duration)}`}
-                onChange={(e) => setScrub(Number(e.target.value))}
-                onPointerUp={commitScrub}
-                onKeyUp={commitScrub}
-                onBlur={commitScrub}
-                className="mp-range min-w-0 flex-1"
-                style={{ '--p': `${progress * 100}%` }}
+        {/* Details */}
+        <div className="mp-details absolute inset-x-0 bottom-0 flex flex-col items-center px-3 pb-2 text-center">
+          <span aria-hidden="true" className="flex h-4 items-center gap-[2px] text-[#d62236]/70">
+            {[0.5, 1, 0.7, 0.9, 0.45].map((h, i) => (
+              <i
+                key={i}
+                className="mp-eq-mini block w-[1.5px] rounded-full bg-current"
+                style={{ height: `${h * 100}%`, animationDelay: `${i * 0.15}s` }}
               />
-              <span className="shrink-0 text-[10px] leading-none font-medium text-white/50 tabular-nums">
-                {fmt(shown)}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <div
-              className="flex h-9 w-[54px] items-center gap-[2px] max-sm:hidden"
-              aria-hidden="true"
-            >
-              {Array.from({ length: BAR_COUNT }, (_, i) => (
-                <span
-                  key={i}
-                  ref={(el) => (barRefs.current[i] = el)}
-                  className="h-full w-[2px] origin-center rounded-full bg-gradient-to-t from-brand-red to-[#ff9a5a]"
-                  style={{ transform: 'scaleY(0.12)' }}
-                />
-              ))}
-            </div>
-            {playButton}
-            {iconButton(
-              muted ? 'Unmute music' : 'Mute music',
-              toggleMute,
-              <VolumeIcon muted={muted} className="size-[18px]" />,
-            )}
-            {iconButton(
-              'Collapse music player',
-              () => setCollapsed(true),
-              <Icon className="size-4">
-                <path d="m15 5-7 7 7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              </Icon>,
-            )}
+            ))}
+          </span>
+          <div className="mt-0.5 flex items-center gap-2">
+            {ctl('Back to the start', () => seekTo(0), <BackIcon className="size-[18px]" />)}
+            {ctl('Pause music', togglePlayback, <PauseIcon className="size-6" />, true)}
+            {ctl('Minimise music player', () => setCollapsed(true), <CloseIcon className="size-[18px]" />)}
           </div>
         </div>
-      )}
+
+        {/* Paused: big play button over the full cover */}
+        <button
+          type="button"
+          onClick={togglePlayback}
+          aria-label="Play music"
+          tabIndex={playing || collapsed ? -1 : 0}
+          className="mp-play absolute inset-0 grid cursor-pointer place-items-center"
+        >
+          <PlayIcon className="size-12 text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]" />
+        </button>
+
+        {/* Minimised: the whole disc opens the card again */}
+        {collapsed && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Open music player"
+            className="absolute inset-0 z-10 cursor-pointer rounded-full"
+          />
+        )}
+      </div>
     </div>
   )
 }

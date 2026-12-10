@@ -47,9 +47,11 @@ export default function PerfectFitBand() {
       className="relative w-full overflow-hidden text-white"
       style={{
         '--u': 'calc(100cqw / 1920)',
-        height: u(450),
+        height: u(382.5), // 450 × 0.85
       }}
     >
+      {/* Content shifted up so it stays centred in the shorter band */}
+      <div className="absolute inset-0" style={{ transform: `translateY(${u(-33.75)})` }}>
       <h2 className="absolute top-0 left-0 font-normal">
         <span
           className="band-write font-bestie absolute leading-none whitespace-nowrap text-brand-red"
@@ -156,6 +158,7 @@ export default function PerfectFitBand() {
             </button>
           ))}
         </div>
+      </div>
       </div>
     </section>
   )

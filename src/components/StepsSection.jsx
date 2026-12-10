@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
-import photo from '../assets/pic1section7.png'
+import pic1 from '../assets/pic1section7.png'
+import pic2 from '../assets/pic2section7.png'
+import pic3 from '../assets/pic3section7.png'
+import pic4 from '../assets/pic4section7.png'
 import useInView from '../hooks/useInView'
 
 /*
@@ -22,14 +25,18 @@ const PITCH = 1678 // one slide to the next
 const STEP = 700
 const END_HOLD = 250
 
-// The photo (a cutout, so her head rises above the frame) at 440 / 814 of
-// its size; the frame clips its sides and bottom.
+// The red frame. Each photo is a cutout at the same scale (0.5405), drawn
+// over the frame: her head rises above its top and her coat can spill past
+// its left edge; only the frame's bottom edge clips it.
 const FRAME = { left: 118, top: 440, width: 440, height: 682, radius: 14 }
-const PHOTO_TOP = 163
+const SCALE = 0.5405
 
-// Step 01 is from the Canva design; 02–04 are drafts (same photo for now).
 const STEPS = [
   {
+    photo: pic1,
+    natural: 814,
+    at: { left: 118, top: 163 },
+    alt: 'Jenesia Red, seated, in a burgundy leather coat',
     title: ['Let’s Talk About', 'Your Offer'],
     body: [
       ['We’ll discuss your offer, goals, and launch plans.'],
@@ -44,37 +51,52 @@ const STEPS = [
     ],
   },
   {
-    title: ['We Map Out', 'Your Launch'],
+    photo: pic2,
+    natural: 937,
+    at: { left: 55, top: 227 },
+    alt: 'Jenesia Red in sunglasses and a red faux-fur coat',
+    title: ['Your Personalized', 'Launch Plan'],
     body: [
-      ['Together we turn your offer into a clear launch plan.'],
+      ['I’ll send you the planning document based on everything we discussed.'],
       [
-        'You’ll know exactly which pages, emails and tech you need,',
-        'and the timeline for getting it all built.',
+        'You’ll get the checklist, the tasks that need to happen, and a breakdown',
+        'of each project phase so you know exactly what’s ahead and what',
+        'comes next.',
       ],
-      ['No guesswork, no surprises,', 'just a plan you can see from start to finish.'],
     ],
   },
   {
-    title: ['I Build', 'Everything'],
+    photo: pic3,
+    natural: 816,
+    at: { left: 118, top: 228 },
+    alt: 'Jenesia Red in a red double-breasted suit',
+    title: ['Welcome to Your', 'Launch Ready Workspace'],
     body: [
-      ['Sales page, funnel, emails and tech, done for you.'],
+      ['I’ll set up your personalized workspace.'],
       [
-        'I write, design and connect every piece, then send it your way',
-        'to review, and refine it until it feels exactly like you.',
+        'This includes the ChatGPT prompt vault, competitor research, customer',
+        'journey map, project management tools, and everything we need to',
+        'keep your project organized and moving.',
       ],
-      ['You stay focused on your audience', 'while your launch comes together.'],
     ],
   },
   {
-    title: ['We Launch,', 'Together'],
+    photo: pic4,
+    natural: 903,
+    at: { left: 52, top: 251 },
+    alt: 'Jenesia Red looking over her shoulder in a red fur coat',
+    title: ['Phase 1:', 'Let’s Bring It to Life'],
     body: [
-      ['Everything is tested before it goes live.'],
       [
-        'On launch day I’m right there with you, watching the numbers',
-        'and fixing anything that needs a tweak, fast.',
+        'We’ll get started with the first phase, beginning with initial mockup',
+        'designs for your review and approval.',
       ],
-      ['You open the doors with confidence,', 'knowing it all works.'],
+      [
+        'Once you’re happy with the direction, we go all in on production and turn',
+        'the plan into reality.',
+      ],
     ],
+    cta: true,
   },
 ]
 const PIN = STEP * (STEPS.length - 1) + END_HOLD
@@ -91,20 +113,30 @@ export default function StepsSection() {
     const track = trackRef.current
     if (!wrap || !track) return
     let frame = 0
-    const update = () => {
-      frame = 0
+    let target = 0
+    let current = null
+    const measure = () => {
       const rect = wrap.getBoundingClientRect()
       const unit = rect.height / (HEIGHT + PIN)
       // Artboard px scrolled since the section pinned.
       const scrolled = (-rect.top - (HEIGHT * unit - window.innerHeight)) / unit
-      // The row slides left with the scroll, one slide per STEP.
-      const slid = clamp(scrolled / STEP, 0, STEPS.length - 1)
-      track.style.transform = `translate3d(${u(-slid * PITCH)}, 0, 0)`
+      target = clamp(scrolled / STEP, 0, STEPS.length - 1)
+    }
+    // The row eases toward where the scroll says it should be, so it glides
+    // instead of jumping with each wheel tick.
+    const tick = () => {
+      frame = 0
+      if (current === null) current = target
+      current += (target - current) * 0.12
+      if (Math.abs(target - current) < 0.0005) current = target
+      track.style.transform = `translate3d(${u(-current * PITCH)}, 0, 0)`
+      if (current !== target) frame = requestAnimationFrame(tick)
     }
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update)
+      measure()
+      if (!frame) frame = requestAnimationFrame(tick)
     }
-    update()
+    onScroll()
     window.addEventListener('scroll', onScroll, { capture: true, passive: true })
     window.addEventListener('resize', onScroll)
     return () => {
@@ -186,16 +218,16 @@ export default function StepsSection() {
                 }}
               />
               <img
-                src={photo}
-                alt={i === 0 ? 'Jenesia Red, seated, in a burgundy leather coat' : ''}
+                src={step.photo}
+                alt={step.alt}
                 className="absolute max-w-none select-none"
                 draggable="false"
                 style={{
-                  left: u(FRAME.left),
-                  top: u(PHOTO_TOP),
-                  width: u(FRAME.width),
-                  // Clipped to the frame's sides and bottom
-                  clipPath: `inset(0 0 calc(100% - ${u(FRAME.top + FRAME.height - PHOTO_TOP)}) 0 round 0 0 ${u(FRAME.radius)} ${u(FRAME.radius)})`,
+                  left: u(step.at.left),
+                  top: u(step.at.top),
+                  width: u(step.natural * SCALE),
+                  // Cut off at the frame's bottom edge only
+                  clipPath: `inset(0 -100% calc(100% - ${u(FRAME.top + FRAME.height - step.at.top)}) -100%)`,
                 }}
               />
 
@@ -236,6 +268,23 @@ export default function StepsSection() {
                     ))}
                   </p>
                 ))}
+                {step.cta && (
+                  <a
+                    href="#contact"
+                    className="inline-flex items-center font-bold text-white transition-transform duration-300 hover:-translate-y-0.5 hover:brightness-110"
+                    style={{
+                      marginTop: u(48),
+                      background: '#d62236',
+                      borderRadius: u(8),
+                      padding: `${u(20)} ${u(50)}`,
+                      fontSize: u(28),
+                      letterSpacing: '-0.04em',
+                      boxShadow: `0 ${u(10)} ${u(30)} rgba(214,34,54,0.3)`,
+                    }}
+                  >
+                    HIRE ME. LET’S TALK →
+                  </a>
+                )}
               </div>
 
               {/* Divider before the next step */}

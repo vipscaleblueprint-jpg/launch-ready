@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import GuessSection from './components/GuessSection'
+import Lyrics from './components/Lyrics'
 import MusicPlayer from './components/MusicPlayer'
+import LetsTalkButton from './components/LetsTalkButton'
 import HeroSection from './components/HeroSection'
 import HonestSection from './components/HonestSection'
 import PerfectFitBand from './components/PerfectFitBand'
@@ -9,7 +11,6 @@ import PortfolioSection from './components/PortfolioSection'
 import ProofSection from './components/ProofSection'
 import StepsSection from './components/StepsSection'
 import WorksSection from './components/WorksSection'
-import stageBg from './assets/stage-bg.webp'
 
 function App() {
   // The hero is a one-way intro: once the visitor moves on, there's no way back.
@@ -56,11 +57,6 @@ function App() {
           {/* One dark stage behind these sections so the glow flows across them */}
           <div
             className="bg-[#222222]"
-            style={{
-              backgroundImage: `url(${stageBg})`,
-              backgroundSize: '100% auto',
-              backgroundRepeat: 'no-repeat',
-            }}
           >
             <PerfectFitBand />
             <ProofSection />
@@ -73,8 +69,11 @@ function App() {
         </div>
       </div>
 
+      {/* Sticky "Let's talk" pill: portfolio only; hides while scrolling, pops back on pause */}
+      {activeSection === 1 && <LetsTalkButton />}
       {/* Appears once the visitor enters the site; the hero's music carries on */}
       <MusicPlayer />
+      <Lyrics />
     </main>
   )
 }

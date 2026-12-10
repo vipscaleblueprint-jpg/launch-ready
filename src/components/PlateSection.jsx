@@ -58,7 +58,8 @@ const ITEMS = [
 const PIN = STEP * ITEMS.length // pinned scroll: one step per item
 
 // Type (Inter Bold, tight; a step smaller than Canva)
-const HEADING = { size: 96, lineHeight: 100 }
+const HEADING = { size: 84, lineHeight: 90 }
+const SCRIPT_SIZE = 118
 const TITLE = { size: 62, lineHeight: 64 }
 const BODY = { size: 29, lineHeight: 38 }
 const NUMBER = 28
@@ -170,19 +171,33 @@ export default function PlateSection() {
         />
 
         <h2
-          className="absolute font-bold whitespace-nowrap"
-          style={{
-            left: u(166),
-            top: u(28),
-            fontSize: u(HEADING.size),
-            lineHeight: u(HEADING.lineHeight),
-            letterSpacing: '-0.06em',
-            ...enter(0),
-          }}
+          className="absolute font-normal whitespace-nowrap"
+          style={{ left: u(166), top: u(28), ...enter(0) }}
         >
-          Here&rsquo;s everything
-          <br />
-          I&rsquo;m taking off your plate...
+          <span
+            className="block font-bold text-white"
+            style={{
+              fontSize: u(HEADING.size),
+              lineHeight: u(HEADING.lineHeight),
+              letterSpacing: '-0.06em',
+            }}
+          >
+            Here&rsquo;s everything
+          </span>
+          {/* Red brush script, tucked up under the first line as in Canva */}
+          <span
+            className="font-bestie block text-brand-red"
+            style={{
+              fontSize: u(SCRIPT_SIZE),
+              lineHeight: 1,
+              marginTop: u(-14),
+              marginLeft: u(-4),
+              transform: 'rotate(-3deg)',
+              transformOrigin: 'left center',
+            }}
+          >
+            I&rsquo;m taking off your plate...
+          </span>
         </h2>
 
         <ol className="absolute" style={{ left: u(168), top: u(288), width: u(1287) }}>

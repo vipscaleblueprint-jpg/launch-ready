@@ -87,6 +87,8 @@ export default function HeroSection({ onViewPortfolio }) {
     onViewPortfolio()
   }
   const watermarkRef = useRef(null)
+  // Bumped on each click of the vinyl so the label flashes, then fades out.
+  const [soundFlash, setSoundFlash] = useState(0)
 
   // The watermark tilts toward the cursor anywhere in the hero section.
   const handleTiltMove = (e) => {
@@ -381,38 +383,61 @@ export default function HeroSection({ onViewPortfolio }) {
         </div>
       </div>
 
-      {/* Sound on / off, top left */}
-      <div className="hero-fade absolute z-40" style={{ ...fade(0), left: u(46), top: u(36) }}>
+      {/* Vinyl sound switch, top left */}
+      <div className="hero-fade absolute z-40" style={{ ...fade(0), left: u(-30), top: u(-34) }}>
         <button
           type="button"
-          onClick={() => setSoundOn((v) => !v)}
-          aria-pressed={soundOn}
-          className="glass-pill flex cursor-pointer items-center font-bold whitespace-nowrap text-white"
-          style={{
-            height: u(52),
-            gap: u(10),
-            paddingInline: u(22),
-            borderRadius: u(26),
-            fontSize: u(19),
-            letterSpacing: '-0.02em',
-            background: soundOn ? 'rgba(214,34,54,0.85)' : undefined,
+          onClick={() => {
+            setSoundOn((v) => !v)
+            setSoundFlash((n) => n + 1)
           }}
+          aria-pressed={soundOn}
+          aria-label={`Turn sound ${soundOn ? 'off' : 'on'}`}
+          className={`vinyl-sound-toggle${soundOn ? ' is-playing' : ''}`}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" style={{ width: u(22), height: u(22) }}>
-            <path d="M4 9.5v5h3.4l4.3 3.6a.8.8 0 0 0 1.3-.6V6.5a.8.8 0 0 0-1.3-.6L7.4 9.5H4Z" />
-            {soundOn ? (
-              <path
-                d="M16 9a4.2 4.2 0 0 1 0 6m2.4-8.4a7.6 7.6 0 0 1 0 10.8"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                fill="none"
-              />
-            ) : (
-              <path d="m16 9.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
-            )}
-          </svg>
-          {soundOn ? 'sound on' : 'sound off'}
+          <span className="vinyl-sound-deck" aria-hidden="true">
+            <span className="vinyl-sound-record">
+              <span className="vinyl-sound-word font-bestie text-brand-red">Launch Ready</span>
+              <span className="vinyl-sound-center" />
+            </span>
+            <svg className="vinyl-sound-arm" viewBox="0 0 150 110" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="hero-arm-chrome" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#f4f4f4" />
+                  <stop offset="0.45" stopColor="#a9a9a9" />
+                  <stop offset="0.55" stopColor="#e6e6e6" />
+                  <stop offset="1" stopColor="#7d7d7d" />
+                </linearGradient>
+                <radialGradient id="hero-arm-base" cx="0.35" cy="0.3" r="0.8">
+                  <stop offset="0" stopColor="#fafafa" />
+                  <stop offset="0.6" stopColor="#c4c4c4" />
+                  <stop offset="1" stopColor="#8a8a8a" />
+                </radialGradient>
+              </defs>
+              {/* Pivot base (fixed) */}
+              <circle cx="128" cy="20" r="10" fill="url(#hero-arm-base)" stroke="#7a7a7a" strokeWidth="0.6" />
+              <g className="vinyl-sound-tonearm">
+                {/* Counterweight behind the pivot */}
+                <path d="M133.5 13 140 4.6" stroke="#2b2b2b" strokeWidth="9" />
+                <path d="M133.5 13 140 4.6" stroke="#555" strokeWidth="9" strokeDasharray="0.8 1.6" strokeOpacity="0.6" />
+                {/* Bearing housing */}
+                <circle cx="128" cy="20" r="5" fill="#2f2f2f" />
+                <circle cx="128" cy="20" r="2.2" fill="url(#hero-arm-chrome)" />
+                {/* Arm tube with a gentle S-bend into the headshell */}
+                <path d="M128 20 C118 33 104 50 98 58 S92 66 90 67" stroke="#6b6b6b" strokeWidth="3.4" strokeLinecap="round" />
+                <path d="M128 20 C118 33 104 50 98 58 S92 66 90 67" stroke="url(#hero-arm-chrome)" strokeWidth="2.4" strokeLinecap="round" />
+                {/* Headshell, finger lift and cartridge */}
+                <path d="M91.5 65.5 84 75" stroke="#1d1d1d" strokeWidth="6.5" strokeLinecap="round" />
+                <path d="M90 64.5 96 61.5" stroke="#9a9a9a" strokeWidth="1.3" strokeLinecap="round" />
+                <path d="M88.5 70.5 85.5 74.5" stroke="#c81021" strokeWidth="2.6" strokeLinecap="round" />
+              </g>
+            </svg>
+          </span>
+          {soundFlash > 0 && (
+            <span key={soundFlash} className="vinyl-sound-label" aria-hidden="true">
+              sound {soundOn ? 'on' : 'off'}
+            </span>
+          )}
         </button>
       </div>
 

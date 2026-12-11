@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
+import portrait from '../assets/picsection5.png'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
 import RedString from './RedString'
 
 /*
  * "Here's everything I'm taking off your plate...": a numbered list on the
  * dark stage. One item is open at a time (its title on a red marker stroke,
- * its description below; the rest grey and blurred).
+ * its description below; the rest grey).
  *
  * Once the list is all on screen the section pins, and scrolling steps
  * through the items, 01 → 04; after the last one the page moves on.
@@ -57,12 +58,11 @@ const ITEMS = [
 
 const PIN = STEP * ITEMS.length // pinned scroll: one step per item
 
-// Type (Inter Bold, tight; a step smaller than Canva)
-const HEADING = { size: 84, lineHeight: 90 }
-const SCRIPT_SIZE = 118
-const TITLE = { size: 62, lineHeight: 64 }
-const BODY = { size: 29, lineHeight: 38 }
-const NUMBER = 28
+const HEADING = { size: 57, lineHeight: 62 }
+const SCRIPT_SIZE = 59
+const TITLE = { size: 48, lineHeight: 51 }
+const BODY = { size: 22, lineHeight: 26 }
+const NUMBER = 25
 
 export default function PlateSection() {
   const [open, setOpen] = useState(0)
@@ -154,6 +154,13 @@ export default function PlateSection() {
           background: 'linear-gradient(to bottom, rgba(10,10,10,0) 45%, #0c0c0c 100%)',
         }}
       >
+        <img
+          src={portrait}
+          alt="Jenesia Red holding a red telephone"
+          className="pointer-events-none absolute right-0 bottom-0 max-w-none select-none"
+          style={{ width: u(755) }}
+        />
+
         {/* Tail of the red string from the section above, with its tassel
             level with the heading. Drawn here so it stays put while this
             section is pinned. */}
@@ -172,7 +179,7 @@ export default function PlateSection() {
 
         <h2
           className="absolute font-normal whitespace-nowrap"
-          style={{ left: u(166), top: u(28), ...enter(0) }}
+          style={{ left: u(200), top: u(140), ...enter(0) }}
         >
           <span
             className="block font-bold text-white"
@@ -184,13 +191,13 @@ export default function PlateSection() {
           >
             Here&rsquo;s everything
           </span>
-          {/* Red brush script, tucked up under the first line as in Canva */}
+          {/* Keep the script within the left column. */}
           <span
-            className="font-bestie block text-brand-red"
+            className="font-smooth block w-max text-brand-red-dark"
             style={{
               fontSize: u(SCRIPT_SIZE),
               lineHeight: 1,
-              marginTop: u(-14),
+              marginTop: u(4),
               marginLeft: u(-4),
               transform: 'rotate(-3deg)',
               transformOrigin: 'left center',
@@ -200,7 +207,7 @@ export default function PlateSection() {
           </span>
         </h2>
 
-        <ol className="absolute" style={{ left: u(168), top: u(288), width: u(1287) }}>
+        <ol className="absolute" style={{ left: u(204), top: u(320), width: u(925) }}>
           {ITEMS.map((item, i) => {
             const isOpen = open === i
             return (
@@ -218,11 +225,11 @@ export default function PlateSection() {
                   aria-expanded={isOpen}
                   onClick={() => goTo(i)}
                   className="flex w-full cursor-pointer items-center text-left"
-                  style={{ paddingTop: u(26) }}
+                  style={{ paddingTop: u(16) }}
                 >
                   <span
                     className="plate-num shrink-0 font-bold"
-                    style={{ width: u(88), fontSize: u(NUMBER), letterSpacing: '-0.02em' }}
+                    style={{ width: u(68), fontSize: u(NUMBER), letterSpacing: '-0.02em' }}
                   >
                     {String(i + 1).padStart(2, '0')}
                   </span>
@@ -238,7 +245,7 @@ export default function PlateSection() {
                     <span
                       aria-hidden="true"
                       className="plate-mark absolute"
-                      style={{ left: u(-6), right: u(-19), top: `calc(50% - ${u(9)})`, height: u(34) }}
+                      style={{ left: u(-6), right: u(-12), top: `calc(50% - ${u(6)})`, height: u(29) }}
                     />
                     <span className="relative">{item.title}</span>
                   </span>
@@ -246,21 +253,16 @@ export default function PlateSection() {
                 <div className="plate-body grid">
                   <div className="overflow-hidden">
                     <p
-                      className="font-normal whitespace-nowrap"
+                      className="font-normal"
                       style={{
-                        marginLeft: u(84),
-                        paddingTop: u(34),
+                        marginLeft: u(62),
+                        paddingTop: u(10),
                         fontSize: u(BODY.size),
                         lineHeight: u(BODY.lineHeight),
                         letterSpacing: '-0.015em',
                       }}
                     >
-                      {item.body.map((line, k) => (
-                        <span key={k}>
-                          {k > 0 && <br />}
-                          {line}
-                        </span>
-                      ))}
+                      {item.body.join(' ')}
                     </p>
                   </div>
                 </div>

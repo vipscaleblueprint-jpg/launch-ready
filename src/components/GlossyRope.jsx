@@ -1,10 +1,6 @@
-import { useImperativeHandle, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 /*
- * A thick, glossy red rope that grows along its path. The parent calls
- * `grow(fraction)` (0–1) from its scroll handler, and the rope is drawn up to
- * that share of its length, so it follows the scroll exactly.
- *
  * Built from stacked strokes of the same path: a soft drop shadow, the solid
  * red body, then a soft offset highlight that makes it read as round and
  * shiny. `points` are in the SVG's units (Canva px).
@@ -32,40 +28,137 @@ function smoothPath(points) {
   return d
 }
 
-export default function GlossyRope({ points, id, viewBox, className, style, ref }) {
+export default function GlossyRope({ points, anchor, occlusion, id, viewBox, className }) {
   const groupRef = useRef(null)
+  const hitRef = useRef(null)
   const d = useMemo(() => smoothPath(points), [points])
 
-  useImperativeHandle(ref, () => ({
-    grow(fraction) {
-      const g = groupRef.current
-      if (!g) return
-      const f = Math.min(1, Math.max(0, fraction))
-      // Nothing at all at 0 (a zero-length dash would still show a round cap).
-      g.style.visibility = f > 0.001 ? 'visible' : 'hidden'
-      for (const path of g.children) path.style.strokeDasharray = `${f} 2`
-    },
-    // How far along the rope (0–1) it first reaches artboard x `x`.
-    fractionAtX(x) {
-      const path = groupRef.current?.children[1]
-      if (!path) return 1
-      const total = path.getTotalLength()
-      const STEPS = 400
-      for (let i = 0; i <= STEPS; i++) {
-        if (path.getPointAtLength((total * i) / STEPS).x >= x) return i / STEPS
+  useEffect(() => {
+    const hit = hitRef.current
+    const layers = groupRef.current.children
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const displacement = { x: 0, y: 0 }
+    const velocity = { x: 0, y: 0 }
+    const target = { x: 0, y: 0 }
+    let weights = points.map(() => 0)
+    let grab = null
+    let frame = 0
+    let lastFrame = 0
+
+    const pointInScene = (event) => {
+      const matrix = hit.ownerSVGElement.getScreenCTM()
+      return matrix && new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    }
+
+    const setInfluence = ({ x, y }) => {
+      weights = points.map(([px, py], index) => {
+        if (index === 0 || index === points.length - 1) return 0
+        const falloff = Math.max(0, 1 - Math.hypot(px - x, py - y) / 260)
+        // Leave the rope positioned under the fingers even when nearby sections move.
+        const pinned = Math.min(1, Math.hypot(px - anchor[0], py - anchor[1]) / 90)
+        return falloff * falloff * pinned
+      })
+    }
+
+    const draw = () => {
+      const path = displacement.x || displacement.y
+        ? smoothPath(points.map(([x, y], i) => [x + displacement.x * weights[i], y + displacement.y * weights[i]]))
+        : d
+      // Preserve the resting hit area as the visible rope bends under the cursor.
+      for (const layer of layers) layer.setAttribute('d', path)
+    }
+
+    const step = (now) => {
+      frame = 0
+      const dt = Math.min((now - lastFrame) / 1000, 0.025)
+      lastFrame = now
+      let moving = false
+      for (const axis of ['x', 'y']) {
+        const delta = target[axis] - displacement[axis]
+        if (motion.matches || (Math.abs(delta) < 0.06 && Math.abs(velocity[axis]) < 0.1)) {
+          displacement[axis] = target[axis]
+          velocity[axis] = 0
+        } else {
+          velocity[axis] += (190 * delta - 18 * velocity[axis]) * dt
+          displacement[axis] += velocity[axis] * dt
+          moving = true
+        }
       }
-      return 1
-    },
-  }), [])
+      draw()
+      if (moving) frame = requestAnimationFrame(step)
+    }
+
+    const pull = (x, y) => {
+      target.x = x
+      target.y = y
+      if (!frame) {
+        lastFrame = performance.now()
+        frame = requestAnimationFrame(step)
+      }
+    }
+    const enter = (event) => {
+      if (grab || motion.matches || event.pointerType !== 'mouse') return
+      const point = pointInScene(event)
+      if (!point) return
+      setInfluence(point)
+      pull(0, -14)
+    }
+    const leave = () => {
+      if (!grab) pull(0, 0)
+    }
+    const take = (event) => {
+      if (grab || event.button !== 0) return
+      const point = pointInScene(event)
+      if (!point) return
+      setInfluence(point)
+      grab = { id: event.pointerId, point }
+      hit.setPointerCapture(event.pointerId)
+    }
+    const move = (event) => {
+      if (grab?.id !== event.pointerId) return
+      const point = pointInScene(event)
+      if (!point) return
+      const x = point.x - grab.point.x
+      const y = point.y - grab.point.y
+      const limit = Math.min(1, 105 / (Math.hypot(x, y) || 1))
+      pull(x * limit, y * limit)
+    }
+    const release = (event) => {
+      if (grab?.id !== event.pointerId) return
+      grab = null
+      pull(0, 0)
+    }
+    const interactions = {
+      pointerenter: enter,
+      pointerleave: leave,
+      pointerdown: take,
+      pointermove: move,
+      pointerup: release,
+      pointercancel: release,
+      lostpointercapture: release,
+    }
+    for (const [event, handler] of Object.entries(interactions)) hit.addEventListener(event, handler)
+    return () => {
+      cancelAnimationFrame(frame)
+      for (const [event, handler] of Object.entries(interactions)) hit.removeEventListener(event, handler)
+    }
+  }, [points, anchor, d])
 
   return (
-    <svg aria-hidden="true" viewBox={viewBox} className={className} style={style}>
+    <svg aria-hidden="true" viewBox={viewBox} className={className}>
       <defs>
         <filter id={`${id}-shadow`} x="-5%" y="-20%" width="110%" height="140%">
           <feGaussianBlur stdDeviation="6" />
         </filter>
+        {occlusion && (
+          <mask id={`${id}-occlusion`} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+            <rect x="-5%" y="-5%" width="110%" height="110%" fill="white" />
+            <polygon points={occlusion} fill="black" />
+          </mask>
+        )}
       </defs>
-      <g ref={groupRef} fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ visibility: 'hidden' }}>
+      <g ref={groupRef} fill="none" strokeLinecap="round" strokeLinejoin="round"
+        mask={occlusion ? `url(#${id}-occlusion)` : undefined}>
         {LAYERS.map((layer, i) => (
           <path
             key={i}
@@ -73,12 +166,12 @@ export default function GlossyRope({ points, id, viewBox, className, style, ref 
             pathLength="1"
             stroke={layer.stroke}
             strokeWidth={layer.width}
-            strokeDasharray="0 2"
             transform={layer.dx || layer.dy ? `translate(${layer.dx} ${layer.dy})` : undefined}
             filter={layer.blur ? `url(#${id}-shadow)` : undefined}
           />
         ))}
       </g>
+      <path ref={hitRef} className="guess-rope-hit" d={d} fill="none" stroke="transparent" strokeWidth="44" pathLength="1" />
     </svg>
   )
 }

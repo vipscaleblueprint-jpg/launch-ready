@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
+import FaqSection from './FaqSection'
+import Testimonials from './Testimonials'
 import work1 from '../assets/works/work-01.jpg'
 import work2 from '../assets/works/work-02.jpg'
 import work3 from '../assets/works/work-03.jpg'
@@ -12,14 +14,13 @@ import work5 from '../assets/works/work-05.jpg'
  * work in a carousel: cards start at the left margin with the next one
  * peeking in at the right. Browse with a swipe, sideways scroll, or by
  * dragging; it snaps to a card. A light wedge rises behind the cards from
- * the bottom left and leads into section 8, "Success Looks Good on You".
+ * the bottom left and leads into the FAQ.
  * Laid out on a 1920 × 1260 artboard (Canva px; `--u` = one px).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
 const HEIGHT = 1134
 const RED = '#b8192b'
-const LIGHT = '#efefef'
 
 // The work, by tab. Reels and creatives use placeholders until their
 // exports are ready (same wide card shape).
@@ -127,7 +128,7 @@ export default function WorksSection() {
         <div
           aria-hidden="true"
           className="absolute inset-0"
-          style={{ background: LIGHT, clipPath: `polygon(0 ${u(855)}, 100% ${u(HEIGHT - 60)}, 100% 100%, 0 100%)` }}
+          style={{ background: 'var(--faq-testimonials-bg)', clipPath: `polygon(0 ${u(855)}, 100% ${u(HEIGHT - 60)}, 100% 100%, 0 100%)` }}
         />
 
         <h2
@@ -215,17 +216,14 @@ export default function WorksSection() {
         </div>
       </section>
 
-      {/* Section 8: "Success Looks Good on You" */}
+      <FaqSection />
+
+      {/* Success Looks Good on You */}
       <section
         id="success"
-        className="relative z-10 w-full bg-[#222222]"
-        style={{ '--u': 'calc(100cqw / 1920)', height: u(520), marginTop: '-2px' }}
+        className="testimonials relative z-10 w-full"
+        style={{ '--u': 'calc(100cqw / 1920)', height: u(1100) }}
       >
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{ background: LIGHT, clipPath: `polygon(0 0, 100% 0, 0 ${u(191)})` }}
-        />
         <h2
           className="font-smooth absolute leading-none font-normal whitespace-nowrap"
           style={{ left: u(210), top: u(255), fontSize: u(70), color: RED, transform: 'rotate(-8deg)', transformOrigin: 'left bottom' }}
@@ -233,13 +231,14 @@ export default function WorksSection() {
           Success Looks Good on You
         </h2>
         <p
-          className="absolute whitespace-nowrap text-white"
+          className="absolute whitespace-nowrap text-[#222222]"
           style={{ left: u(205), top: u(392), fontSize: u(37), lineHeight: u(37), letterSpacing: '-0.05em' }}
         >
           <strong className="font-bold">Real stories. Bold moves. Meaningful progress.</strong>
           <br />
           See how others have turned their goals into reality and made their next big move with confidence.
         </p>
+        <Testimonials />
       </section>
     </>
   )

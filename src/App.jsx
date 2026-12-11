@@ -11,6 +11,7 @@ import PortfolioSection from './components/PortfolioSection'
 import ProofSection from './components/ProofSection'
 import StepsSection from './components/StepsSection'
 import WorksSection from './components/WorksSection'
+import ContactSection from './components/ContactSection'
 
 function App() {
   // The hero is a one-way intro: once the visitor moves on, there's no way back.
@@ -66,6 +67,7 @@ function App() {
           <GuessSection />
           <StepsSection />
           <WorksSection />
+          <ContactSection />
         </div>
       </div>
 

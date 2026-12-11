@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import introVideo from '../assets/Video1.webm'
+import introVideo from '../assets/newvid.webm'
+import loopVideo from '../assets/loop-seamless.webm'
 import useMagnet from '../hooks/useMagnet'
 import Signature from './Signature'
 
+
 /*
  * Main section, shown after the intro hero. The video plays from the start,
- * then loops LOOP_FROM → end forever so she keeps moving. LOOP_FROM is the
- * frame whose pose and motion best match the last frame (measured
- * frame-by-frame), and two stacked copies of the video blend over a few
- * frames at the switch so the loop reads as continuous motion.
+ * then crossfades to the separate loop clip, which then loops by
+ * crossfading between two copies of itself; the intro only plays once.
  * The copy is laid over it on the same 1920 × 1080 artboard as the Canva
  * design (all numbers are Canva pixels, `--u` = one pixel).
  */
@@ -19,11 +19,27 @@ const REVEAL_AT = 1
 // …and at which the signature starts writing itself.
 const SIGN_AT = 3.5
 
-// After the first play-through, loop from this second to the end.
-// 4.45s is the closest match to the final frame (pose and movement).
-const LOOP_FROM = 4.45
 // Seconds of blend between the end of one pass and the start of the next.
-const CROSSFADE = 0.12
+const CROSSFADE = 0 // intro → loop is a hard cut (the frames match)
+// Measured from the clips (both 120 fps):
+// • The best match is intro frame 443 → loop frame 0, so the intro is cut
+//   there rather than at its very end.
+// • loop-seamless.webm is loop.webm with its last 0.6s motion-warped back
+//   into its first frame, so it only ever plays forward and repeats cleanly.
+//   Rebuild it if loop.webm changes.
+const INTRO_OUT = 444 / 120
+const SEAM_BLEND = 0
+// The loop clip is the intro with its left 296 px cropped off (3544 vs 3840
+// wide), so it's drawn at the intro's size and lined up with its right edge.
+const VS = 'max(100cqw / 3840, 100vh / 2160)'
+const LOOP_BOX = {
+  width: `calc(3544 * ${VS})`,
+  height: `calc(2160 * ${VS})`,
+  left: `calc(50% - 1920 * ${VS} + 296 * ${VS})`,
+  top: `calc(50% - 1080 * ${VS})`,
+  // Feather the left edge into the intro frame underneath, so no line shows.
+  maskImage: `linear-gradient(to right, transparent, #000 calc(420 * ${VS}))`,
+}
 
 // Resting angle of the copy (turned slightly away on the right), the much
 // steeper angle it swings in from when it first appears, and how far the
@@ -40,19 +56,12 @@ const tiltPose = ({ x, y }) =>
 const RED = '#d72638'
 // Magnet pull for the buttons (see HeroSection).
 const MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
-const INK = '#161616'
+const INK = '#ffffff'
 // Canva's regular-weight headline text is tracked tightly.
 const TIGHT = '-0.065em'
 
-// Park a video paused at LOOP_FROM so the next loop starts without a seek.
-function prime(video) {
-  video.pause()
-  video.currentTime = LOOP_FROM
-}
-
 export default function PortfolioSection({ active }) {
-  const videos = useRef([]) // the two stacked <video> elements
-  const front = useRef(0) // index of the video currently on screen
+  const videos = useRef([]) // intro, then the dedicated looping clip
   const switching = useRef(false)
   const [revealed, setRevealed] = useState(false)
   const [signed, setSigned] = useState(false)
@@ -61,53 +70,76 @@ export default function PortfolioSection({ active }) {
   const hireRef = useMagnet(MAGNET)
   const workRef = useMagnet(MAGNET)
 
-  // Bring the idle (already primed) copy in over the one that's ending.
-  const startLoop = useCallback(() => {
+  // (The music now fades out while scrolling through the Honest section.)
+
+  // Hand off from the playing clip to the next one: start `next` from the top,
+  // fade it in over the current one once it's really playing, then park the
+  // old one. Used intro → loop, then between the two copies of the loop clip,
+  // so the loop never relies on the browser's own (hitchy) wrap-around.
+  const current = useRef(0) // index of the clip on top
+  const handoff = useCallback((nextIdx) => {
     if (switching.current) return
     switching.current = true
-    const current = videos.current[front.current]
-    const nextIndex = 1 - front.current
-    const next = videos.current[nextIndex]
-
-    if (Math.abs(next.currentTime - LOOP_FROM) > 0.05) next.currentTime = LOOP_FROM
-    next.style.zIndex = '1'
-    current.style.zIndex = '0'
-
+    const prev = videos.current[current.current]
+    const next = videos.current[nextIdx]
+    next.currentTime = 0
+    // Swap only once `next` has painted its first frame, so the cut never
+    // shows a blank or stale frame.
+    const shown = () =>
+      new Promise((resolve) =>
+        next.requestVideoFrameCallback ? next.requestVideoFrameCallback(() => resolve()) : resolve(),
+      )
     next
       .play()
-      .catch(() => { })
-      .finally(() => {
+      .then(shown)
+      .then(() => {
+        next.style.transition = `opacity ${nextIdx > 0 && current.current > 0 ? SEAM_BLEND : 0}s linear`
+        next.style.zIndex = '3'
+        if (prev !== videos.current[0]) prev.style.zIndex = '2'
         next.style.opacity = '1'
+        current.current = nextIdx
+        setRevealed(true)
+        setSigned(true)
         setTimeout(() => {
-          current.style.opacity = '0'
-          prime(current)
-          front.current = nextIndex
+          prev.pause()
+          // The intro stays underneath, paused on its last frame: the loop
+          // is narrower, and the intro fills the strip on its left.
+          if (prev !== videos.current[0]) {
+            prev.style.transition = 'none'
+            prev.style.opacity = '0'
+          }
           switching.current = false
-        }, CROSSFADE * 1000)
+        }, SEAM_BLEND * 1000 + 30)
+      })
+      .catch(() => {
+        switching.current = false
       })
   }, [])
 
   useEffect(() => {
     const first = videos.current[0]
     if (!active || !first) return
+    current.current = 0
     first.currentTime = 0
     first.play().catch(() => showAll())
 
-    // Check every display frame so the switch lands right at the end
+    // Check every display frame so each handoff lands right at the end
     // (timeupdate only fires ~4× a second — too coarse for a clean loop).
     let raf
     const watch = () => {
-      const v = videos.current[front.current]
-      if (v && v.currentTime >= REVEAL_AT) setRevealed(true)
-      if (v && v.currentTime >= SIGN_AT) setSigned(true)
-      if (v && v.duration && v.currentTime >= v.duration - CROSSFADE - 0.04) {
-        startLoop()
+      const v = videos.current[current.current]
+      if (current.current === 0) {
+        if (v.currentTime >= REVEAL_AT) setRevealed(true)
+        if (v.currentTime >= SIGN_AT) setSigned(true)
+      }
+      if (v && v.duration && v.currentTime >= (current.current === 0 ? INTRO_OUT : v.duration - 1 / 120) - 1 / 240) {
+        handoff(current.current === 1 ? 2 : 1)
       }
       raf = requestAnimationFrame(watch)
     }
     raf = requestAnimationFrame(watch)
     return () => cancelAnimationFrame(raf)
-  }, [active, startLoop])
+  }, [active, handoff])
 
   // Without a playing video, show everything straight away.
   function showAll() {
@@ -116,10 +148,9 @@ export default function PortfolioSection({ active }) {
   }
 
   // Safety net in case the frame watcher missed the end.
-  const handleEnded = (index) => () => {
-    if (index !== front.current) return
+  const handleEnded = (i) => {
     showAll()
-    startLoop()
+    if (i === current.current) handoff(i === 1 ? 2 : 1)
   }
 
   // Entry: the copy swings in from a steep angle and settles at rest.
@@ -186,23 +217,21 @@ export default function PortfolioSection({ active }) {
       onMouseMove={handleTiltMove}
       onMouseLeave={handleTiltLeave}
     >
-      {[0, 1].map((i) => (
+      {[introVideo, loopVideo, loopVideo].map((src, i) => (
         <video
           key={i}
           ref={(el) => {
             videos.current[i] = el
           }}
-          src={introVideo}
+          src={src}
           muted
           playsInline
           preload="auto"
-          onEnded={handleEnded(i)}
-          onLoadedMetadata={(e) => {
-            if (i === 1) prime(e.currentTarget)
-          }}
+          onEnded={() => handleEnded(i)}
           onError={showAll}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={i === 0 ? 'absolute inset-0 h-full w-full object-cover' : 'absolute max-w-none'}
           style={{
+            ...(i === 0 ? null : LOOP_BOX),
             opacity: i === 0 ? 1 : 0,
             zIndex: i === 0 ? 1 : 0,
             transition: `opacity ${CROSSFADE}s linear`,
@@ -319,12 +348,12 @@ export default function PortfolioSection({ active }) {
                 width: u(310),
                 paddingLeft: u(2),
                 paddingBottom: u(12),
-                borderBottom: `${u(3)} solid ${RED}`,
+                borderBottom: `${u(3)} solid ${INK}`,
                 gap: u(8),
                 fontSize: u(27.5),
                 lineHeight: 1,
                 letterSpacing: '-0.035em',
-                color: RED,
+                color: INK,
               }}
             >
               VIEW MY PORTFOLIO
@@ -333,6 +362,7 @@ export default function PortfolioSection({ active }) {
           </div>
         </div>
 
+        {/* Same gray as the band below, so the signature flows into it */}
         <Signature signed={signed} left={690} top={960} u={u} color="#222222" />
       </div>
     </section>

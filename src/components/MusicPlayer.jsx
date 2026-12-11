@@ -21,7 +21,8 @@ const ARTIST = 'Grizzy Bub, Nice1ne'
 const CARD_W = 168
 const CARD_H = 134
 const DISC_R = 70 // disc radius (px); its centre is the card's top edge
-const MINI = 64 // minimised disc size (px)
+const MINI = 76 // minimised box size (px)
+const PAUSED = 104 // paused card size (px)
 const SPIN = 360 / 3.2 // degrees per second
 
 function Icon({ children, className = 'size-5' }) {
@@ -52,6 +53,16 @@ const BackIcon = (p) => (
   <Icon {...p}>
     <rect x="5" y="5.5" width="2.6" height="13" rx="1" />
     <path d="M19 6.6v10.8a1 1 0 0 1-1.55.83l-8.1-5.4a1 1 0 0 1 0-1.66l8.1-5.4A1 1 0 0 1 19 6.6Z" />
+  </Icon>
+)
+const NoteIcon = (p) => (
+  <Icon {...p}>
+    <path d="M10 18.2a3 3 0 1 1-2-2.83V6.2a1 1 0 0 1 .76-.97l9-2.25A1 1 0 0 1 19 4v11.2a3 3 0 1 1-2-2.83V7.28l-7 1.75v9.17Z" />
+  </Icon>
+)
+const ExpandIcon = (p) => (
+  <Icon {...p}>
+    <path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </Icon>
 )
 const CloseIcon = (p) => (
@@ -89,8 +100,27 @@ function useSpin(ref, playing) {
 export default function MusicPlayer() {
   const { committed, playing } = useSyncExternalStore(subscribe, getSnapshot)
   const [collapsed, setCollapsed] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const expanded = hovered || focused
+  const minimised = collapsed && !expanded
   const discRef = useRef(null)
-  useSpin(discRef, playing)
+  useSpin(discRef, playing && !minimised)
+
+  // A pause (including the section fade) closes the card even if the pointer
+  // or keyboard focus is still over it. A fresh hover can open it again.
+  useEffect(() => {
+    if (!playing) {
+      setHovered(false)
+      setFocused(false)
+    }
+  }, [playing])
+
+  const minimise = () => {
+    setCollapsed(true)
+    setHovered(false)
+    setFocused(false)
+  }
 
   if (!committed) return null
 
@@ -99,7 +129,7 @@ export default function MusicPlayer() {
       type="button"
       onClick={onClick}
       aria-label={label}
-      tabIndex={playing && !collapsed ? 0 : -1}
+      tabIndex={playing && !minimised ? 0 : -1}
       className={`grid shrink-0 cursor-pointer place-items-center rounded-full text-[#d62236] transition-[background-color,scale] duration-150 hover:bg-[#d62236]/12 active:scale-90 focus-visible:outline-2 focus-visible:outline-[#d62236] ${big ? 'size-10' : 'size-8'}`}
     >
       {icon}
@@ -110,16 +140,24 @@ export default function MusicPlayer() {
     <div
       role="region"
       aria-label="Music player"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={(event) => {
+        if (event.target.matches(':focus-visible')) setFocused(true)
+      }}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+      }}
       className="mp-enter fixed bottom-4 left-4 z-50 max-sm:bottom-3 max-sm:left-3 max-sm:scale-[0.85] max-sm:origin-bottom-left"
     >
       <div
         className="mp-card mp-glass relative overflow-hidden"
         data-paused={playing ? undefined : ''}
-        data-collapsed={collapsed ? '' : undefined}
+        data-collapsed={minimised ? '' : undefined}
         style={{
-          width: collapsed ? MINI : CARD_W,
-          height: collapsed ? MINI : CARD_H,
-          borderRadius: collapsed ? MINI / 2 : 24,
+          width: minimised ? MINI : playing || expanded ? CARD_W : PAUSED,
+          height: minimised ? MINI : playing || expanded ? CARD_H : PAUSED,
+          borderRadius: minimised ? 18 : 24,
           '--r': `${DISC_R}px`,
         }}
       >
@@ -148,7 +186,7 @@ export default function MusicPlayer() {
           <div className="mt-0.5 flex items-center gap-2">
             {ctl('Back to the start', () => seekTo(0), <BackIcon className="size-[18px]" />)}
             {ctl('Pause music', togglePlayback, <PauseIcon className="size-6" />, true)}
-            {ctl('Minimise music player', () => setCollapsed(true), <CloseIcon className="size-[18px]" />)}
+            {ctl('Minimise music player', minimise, <CloseIcon className="size-[18px]" />)}
           </div>
         </div>
 
@@ -157,20 +195,37 @@ export default function MusicPlayer() {
           type="button"
           onClick={togglePlayback}
           aria-label="Play music"
-          tabIndex={playing || collapsed ? -1 : 0}
+          tabIndex={playing || minimised ? -1 : 0}
           className="mp-play absolute inset-0 grid cursor-pointer place-items-center"
         >
-          <PlayIcon className="size-12 text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]" />
+          <PlayIcon className="size-10 text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]" />
         </button>
 
-        {/* Minimised: the whole disc opens the card again */}
-        {collapsed && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            aria-label="Open music player"
-            className="absolute inset-0 z-10 cursor-pointer rounded-full"
-          />
+        {/* Minimised: a small cover box. Note while playing, play triangle
+            when paused; tapping it toggles playback. */}
+        {minimised && (
+          <>
+            <button
+              type="button"
+              onClick={togglePlayback}
+              aria-label={playing ? 'Pause music' : 'Play music'}
+              className="mp-mini absolute inset-0 z-10 grid cursor-pointer place-items-center"
+            >
+              {playing ? (
+                <NoteIcon className="mp-note size-8 text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]" />
+              ) : (
+                <PlayIcon className="size-9 text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Open music player"
+              className="mp-expand absolute top-1 right-1 z-20 grid size-6 cursor-pointer place-items-center rounded-full bg-black/35 text-white"
+            >
+              <ExpandIcon className="size-3.5" />
+            </button>
+          </>
         )}
       </div>
     </div>

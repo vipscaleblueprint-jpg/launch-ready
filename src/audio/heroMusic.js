@@ -26,6 +26,9 @@ const STOP_AFTER = 0.09 // seconds (audio clock) until a faded-out voice is stop
 
 let ctx = null
 let master = null // overall volume / mute
+let fader = null // scroll fade through the Honest section (1 = full)
+let scrollFaded = false // paused by that fade, so scrolling back resumes it
+let wasPastEnd = false
 let analyser = null
 let buffer = null
 let voice = null // the currently playing { src, gain }, or null when paused
@@ -82,7 +85,9 @@ function init() {
   analyser.fftSize = 128
   analyser.smoothingTimeConstant = 0.78
   analyser.connect(master) // measured before the volume, so bars show the music itself
-  master.connect(ctx.destination)
+  fader = ctx.createGain()
+  master.connect(fader)
+  fader.connect(ctx.destination)
 
   if (buffer) {
     // Already decoded earlier; buffers aren't tied to a context.
@@ -172,6 +177,58 @@ export function pauseMusic() {
   pauseNow()
 }
 
+// Let the music gently finish as the portfolio intro comes into view.
+export function fadeOutMusic(seconds = 2) {
+  if (!ctx || !wanted) return
+  if (!voice) {
+    pauseNow() // Also cancel playback that is still waiting for the track to load.
+    return
+  }
+  if (voice.fading) return
+  const fadingVoice = voice
+  const { src, gain } = fadingVoice
+  fadingVoice.fading = true
+  const now = ctx.currentTime
+  gain.gain.cancelAndHoldAtTime(now)
+  gain.gain.linearRampToValueAtTime(0, now + seconds)
+  src.stop(now + seconds)
+  src.onended = () => {
+    if (voice === fadingVoice) {
+      anchorPos = getPosition()
+      voice = null
+      wanted = false
+      emit()
+    }
+    src.disconnect()
+    gain.disconnect()
+  }
+}
+
+// Scroll fade: `level` runs 1 → 0 through the Honest section (null when
+// outside it). The music pauses at the section's end and picks up again if
+// the visitor scrolls back into it.
+export function setScrollFade(level, pastEnd) {
+  if (!ctx || !fader) return
+  const now = ctx.currentTime
+  const crossed = pastEnd && !wasPastEnd
+  wasPastEnd = pastEnd
+  if (pastEnd && !crossed) return // only act once, on the way out
+  fader.gain.cancelScheduledValues(now)
+  if (pastEnd) {
+    if (wanted) {
+      scrollFaded = true
+      pauseNow()
+    }
+    fader.gain.setValueAtTime(1, now) // a manual play later is at full volume
+    return
+  }
+  fader.gain.setTargetAtTime(level, now, 0.05)
+  if (scrollFaded && level > 0) {
+    scrollFaded = false
+    playMusic()
+  }
+}
+
 // "view my portfolio" was clicked: a click always unlocks audio, and from here
 // on the music plays regardless of hovering (the player widget now owns it).
 export function keepPlaying() {
@@ -190,6 +247,7 @@ export function commitSilently() {
 // ── controls used by the MusicPlayer widget ─────────────────────────────────
 export function togglePlayback() {
   if (!ctx) return
+  scrollFaded = false
   if (wanted) pauseNow()
   else playMusic()
 }

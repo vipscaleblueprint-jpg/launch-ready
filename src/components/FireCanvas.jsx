@@ -17,7 +17,6 @@ import { useEffect, useRef } from 'react'
  */
 const RENDER_SCALE = 0.55
 const MIN_SCALE = 0.25
-const FRAME_MS = 1000 / 30
 // If frames average slower than this (the machine is struggling), the fire
 // quietly renders at a lower resolution until it keeps up.
 const SLOW_FRAME_MS = 46
@@ -123,7 +122,7 @@ function compile(gl, type, src) {
   return sh
 }
 
-export default function FireCanvas({ active, className, style }) {
+export default function FireCanvas({ active, className, style, renderScale = RENDER_SCALE, frameRate = 30, maxRenderWidth = Infinity }) {
   const canvasRef = useRef(null)
   const activeRef = useRef(active)
   const kickRef = useRef(() => {})
@@ -162,10 +161,12 @@ export default function FireCanvas({ active, className, style }) {
     const uTime = gl.getUniformLocation(prog, 'u_time')
     const uAmp = gl.getUniformLocation(prog, 'u_amp')
 
-    let scale = RENDER_SCALE
+    const frameMs = 1000 / frameRate
+    let scale = renderScale
     const resize = () => {
-      const w = Math.max(1, Math.round(canvas.clientWidth * scale))
-      const h = Math.max(1, Math.round(canvas.clientHeight * scale))
+      const effectiveScale = Math.min(scale, maxRenderWidth / Math.max(1, canvas.clientWidth))
+      const w = Math.max(1, Math.round(canvas.clientWidth * effectiveScale))
+      const h = Math.max(1, Math.round(canvas.clientHeight * effectiveScale))
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w
         canvas.height = h
@@ -185,7 +186,7 @@ export default function FireCanvas({ active, className, style }) {
     const t0 = performance.now()
 
     const frame = (now) => {
-      if (now - last < FRAME_MS - 2) {
+      if (now - last < frameMs - 2) {
         raf = requestAnimationFrame(frame)
         return
       }
@@ -241,8 +242,12 @@ export default function FireCanvas({ active, className, style }) {
       killRef.current = () => {}
       cancelAnimationFrame(raf)
       ro.disconnect()
+      gl.deleteBuffer(buf)
+      gl.deleteProgram(prog)
+      gl.deleteShader(vs)
+      gl.deleteShader(fs)
     }
-  }, [])
+  }, [renderScale, frameRate, maxRenderWidth])
 
   return <canvas ref={canvasRef} aria-hidden="true" className={className} style={style} />
 }

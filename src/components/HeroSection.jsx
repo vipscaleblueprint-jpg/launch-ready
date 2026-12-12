@@ -252,7 +252,7 @@ export default function HeroSection({ onViewPortfolio }) {
               data-on={ctaActive || undefined}
             >
               <img
-                src="/hero-portrait.png"
+                src="/hero-portrait.webp"
                 alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
                 onLoad={() => setReady(true)}
                 onError={() => {

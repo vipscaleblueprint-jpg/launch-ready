@@ -1,4 +1,4 @@
-import portrait from '../assets/picsection2.png'
+import portrait from '../assets/picsection2.webp'
 import useInView from '../hooks/useInView'
 import { PANEL } from './panel'
 

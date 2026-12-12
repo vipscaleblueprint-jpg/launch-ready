@@ -157,6 +157,8 @@ export default function WorksSection() {
                   <div style={enter(1 + Math.min(i, 3))}>
                     <img
                       src={work.src}
+                      loading="lazy"
+                      decoding="async"
                       alt={work.alt}
                       draggable="false"
                       className="works-card block bg-white object-cover select-none"

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
-import portrait from '../assets/picsection5.png'
+import portrait from '../assets/picsection5.webp'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
 import RedString from './RedString'
 
@@ -175,8 +175,8 @@ export default function PlateSection() {
               </mask>
             </defs>
           </svg>
-          <img src={portrait} alt="" aria-hidden="true" className="plate-portrait-soft absolute inset-0 h-full w-full" />
-          <img src={portrait} alt="Jenesia Red holding a red telephone" className="plate-portrait-sharp block w-full" />
+          <img src={portrait} loading="lazy" alt="" aria-hidden="true" className="plate-portrait-soft absolute inset-0 h-full w-full" />
+          <img src={portrait} loading="lazy" alt="Jenesia Red holding a red telephone" className="plate-portrait-sharp block w-full" />
         </div>
 
         {/* Tail of the red string from the section above, with its tassel

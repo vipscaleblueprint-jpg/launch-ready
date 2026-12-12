@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import pic1 from '../assets/pic1section7.png'
-import pic2 from '../assets/pic2section7.png'
-import pic3 from '../assets/pic3section7.png'
-import pic4 from '../assets/pic4section7.png'
+import pic1 from '../assets/pic1section7.webp'
+import pic2 from '../assets/pic2section7.webp'
+import pic3 from '../assets/pic3section7.webp'
+import pic4 from '../assets/pic4section7.webp'
 import useInView from '../hooks/useInView'
 
 /*
@@ -233,6 +233,8 @@ export default function StepsSection() {
               />
               <img
                 src={step.photo}
+                loading="lazy"
+                decoding="async"
                 alt={step.alt}
                 className="absolute max-w-none select-none"
                 draggable="false"

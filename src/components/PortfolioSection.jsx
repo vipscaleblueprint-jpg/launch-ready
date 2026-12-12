@@ -66,6 +66,12 @@ export default function PortfolioSection({ active }) {
   const [revealed, setRevealed] = useState(false)
   const [signed, setSigned] = useState(false)
   const tiltRef = useRef(null)
+  const sectionRef = useRef(null)
+  // The 4K videos only play (and the frame watcher only runs) while the
+  // section is on screen and the tab is visible.
+  const onScreen = useRef(false)
+  const started = useRef(false)
+  const resumeWatch = useRef(() => {})
   const tiltReady = useRef(false) // mouse tilt waits for the entry swing
   const hireRef = useMagnet(MAGNET)
   const workRef = useMagnet(MAGNET)
@@ -119,14 +125,19 @@ export default function PortfolioSection({ active }) {
   useEffect(() => {
     const first = videos.current[0]
     if (!active || !first) return
+    started.current = true
     current.current = 0
     first.currentTime = 0
     first.play().catch(() => showAll())
 
     // Check every display frame so each handoff lands right at the end
     // (timeupdate only fires ~4× a second — too coarse for a clean loop).
-    let raf
+    let raf = 0
     const watch = () => {
+      if (!onScreen.current) {
+        raf = 0
+        return
+      }
       const v = videos.current[current.current]
       if (current.current === 0) {
         if (v.currentTime >= REVEAL_AT) setRevealed(true)
@@ -138,8 +149,41 @@ export default function PortfolioSection({ active }) {
       raf = requestAnimationFrame(watch)
     }
     raf = requestAnimationFrame(watch)
-    return () => cancelAnimationFrame(raf)
+    resumeWatch.current = () => {
+      if (!raf) raf = requestAnimationFrame(watch)
+    }
+    return () => {
+      cancelAnimationFrame(raf)
+      resumeWatch.current = () => {}
+    }
   }, [active, handoff])
+
+  useEffect(() => {
+    const section = sectionRef.current
+    let intersecting = false
+    const apply = () => {
+      const on = intersecting && !document.hidden
+      if (on === onScreen.current) return
+      onScreen.current = on
+      if (!started.current) return
+      if (on) {
+        videos.current[current.current]?.play().catch(() => {})
+        resumeWatch.current()
+      } else {
+        for (const v of videos.current) v?.pause()
+      }
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      intersecting = entry.isIntersecting
+      apply()
+    })
+    io.observe(section)
+    document.addEventListener('visibilitychange', apply)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', apply)
+    }
+  }, [])
 
   // Without a playing video, show everything straight away.
   function showAll() {
@@ -211,6 +255,7 @@ export default function PortfolioSection({ active }) {
 
   return (
     <section
+      ref={sectionRef}
       id="portfolio"
       className="relative h-screen w-full overflow-hidden bg-[#eef0f0]"
       style={{ '--u': 'min(100cqw / 1920, 100vh / 1080)' }}

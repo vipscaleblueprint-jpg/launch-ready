@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { getSnapshot, playMusic } from '../audio/heroMusic'
+import { useEffect, useRef, useState } from 'react'
+import { getSnapshot, playMusic, stopMusic } from '../audio/heroMusic'
 import FireCanvas from './FireCanvas'
 import BurningText from './BurningText'
 import useInView from '../hooks/useInView'
@@ -25,7 +25,6 @@ export default function ContactSection() {
   const hireRef = useMagnet(BUTTON_MAGNET)
   const consultationRef = useMagnet(BUTTON_MAGNET)
   const [hovered, setHovered] = useState(false)
-  const [ignited, setIgnited] = useState(false)
   const [motionAllowed, setMotionAllowed] = useState(false)
   const [pageVisible, setPageVisible] = useState(true)
 
@@ -43,21 +42,37 @@ export default function ContactSection() {
     }
   }, [])
 
+  // Music plays only while a button is hovered (unless it was already on).
+  const startedByHover = useRef(false)
+  const stopTimer = useRef(0)
+  useEffect(() => () => clearTimeout(stopTimer.current), [])
+
   const burning = inView && pageVisible && hovered
   const animated = burning && motionAllowed
   const ctaHoverEvents = {
     onMouseEnter: () => {
+      clearTimeout(stopTimer.current)
       setHovered(true)
-      setIgnited(true)
-      if (!getSnapshot().playing) playMusic()
+      if (!getSnapshot().playing) {
+        startedByHover.current = true
+        playMusic()
+      }
     },
-    onMouseLeave: () => setHovered(false),
+    onMouseLeave: () => {
+      setHovered(false)
+      // A short grace period, so crossing to the other button doesn't cut it.
+      stopTimer.current = setTimeout(() => {
+        if (startedByHover.current) stopMusic()
+        startedByHover.current = false
+      }, 150)
+    },
   }
 
   return (
     <section ref={sectionRef} id="contact" className="contact-section" aria-labelledby="contact-heading" data-burning={burning || undefined}>
       <div className="contact-glow" aria-hidden="true" />
-      {inView && ignited && motionAllowed && (
+      {/* Built as soon as the section shows, so the first hover doesn't stall */}
+      {inView && motionAllowed && (
         <FireCanvas
           active={burning}
           className="contact-fire"

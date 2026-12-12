@@ -65,7 +65,25 @@ export default function FaqSection() {
       style={{ '--u': 'calc(0.8 * 100cqw / 1920)', height: 'max(100vh, 640px)', padding: `${u(90)} 0 ${u(60)}` }}
     >
       <div className="faq-body flex min-h-0 w-full flex-1 flex-col items-center" inert={open !== null}>
-        <h2 id="faq-heading" className="leading-none font-bold" style={{ fontSize: u(78) }}>FAQ</h2>
+        <div className="text-center">
+          <h2
+            id="faq-heading"
+            className="faq-title inline-block font-black uppercase"
+            style={{ fontSize: u(115), letterSpacing: '-0.07em', lineHeight: 0.93 }}
+          >
+            <span aria-hidden="true" className="faq-title-script font-smooth font-normal normal-case tracking-normal">
+              questions
+            </span>
+            Let&apos;s clear
+            <br />
+            a few things up<span className="text-brand-red-dark">.</span>
+          </h2>
+          <p style={{ marginTop: u(38), fontSize: u(37), letterSpacing: '-0.045em', lineHeight: 1.02 }}>
+            I know you&apos;ve got questions. I&apos;ve probably been asked them before, too!
+            <br />
+            Here&apos;s everything you might want to know about working with me.
+          </p>
+        </div>
         <ul
           ref={listRef}
           className="faq-list no-scrollbar flex min-h-0 flex-1 flex-col items-center overflow-y-auto"

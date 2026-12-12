@@ -111,14 +111,11 @@ void main() {
 }
 `
 
+// Doesn't ask whether it worked: that would block until compiling is done.
 function compile(gl, type, src) {
   const sh = gl.createShader(type)
   gl.shaderSource(sh, src)
   gl.compileShader(sh)
-  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-    console.warn('Fire shader:', gl.getShaderInfoLog(sh))
-    return null
-  }
   return sh
 }
 
@@ -140,108 +137,128 @@ export default function FireCanvas({ active, className, style, renderScale = REN
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true })
     if (!gl) return
 
+    // Lets the shader compile in the background instead of freezing the page.
+    const parallel = gl.getExtension('KHR_parallel_shader_compile')
     const vs = compile(gl, gl.VERTEX_SHADER, VERT)
     const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG)
-    if (!vs || !fs) return
     const prog = gl.createProgram()
     gl.attachShader(prog, vs)
     gl.attachShader(prog, fs)
     gl.linkProgram(prog)
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return
-    gl.useProgram(prog)
 
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-    const loc = gl.getAttribLocation(prog, 'a_pos')
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-
-    const uRes = gl.getUniformLocation(prog, 'u_res')
-    const uTime = gl.getUniformLocation(prog, 'u_time')
-    const uAmp = gl.getUniformLocation(prog, 'u_amp')
-
-    const frameMs = 1000 / frameRate
-    let scale = renderScale
-    const resize = () => {
-      const effectiveScale = Math.min(scale, maxRenderWidth / Math.max(1, canvas.clientWidth))
-      const w = Math.max(1, Math.round(canvas.clientWidth * effectiveScale))
-      const h = Math.max(1, Math.round(canvas.clientHeight * effectiveScale))
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w
-        canvas.height = h
-      }
-      gl.viewport(0, 0, w, h)
-    }
-    const ro = new ResizeObserver(resize)
-    ro.observe(canvas)
-    resize()
-
-    let amp = 0
     let raf = 0
-    let last = 0
-    let running = false
-    let slowSum = 0
-    let slowCount = 0
-    const t0 = performance.now()
+    let poll = 0
+    let ro = null
+    let buf = null
 
-    const frame = (now) => {
-      if (now - last < frameMs - 2) {
-        raf = requestAnimationFrame(frame)
+    const start = () => {
+      if (parallel && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+        poll = setTimeout(start, 50)
         return
       }
-      const dt = Math.min((now - last) / 1000, 0.1)
-      // Adaptive quality: average over 24 drawn frames; step the resolution down if slow.
-      if (dt < 0.1) {
-        slowSum += dt * 1000
-        if (++slowCount === 24) {
-          if (slowSum / 24 > SLOW_FRAME_MS && scale > MIN_SCALE) {
-            scale = Math.max(MIN_SCALE, scale * 0.75)
-            resize()
-          }
-          slowSum = 0
-          slowCount = 0
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.warn('Fire shader:', gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog))
+        return
+      }
+      gl.useProgram(prog)
+
+      buf = gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+      const loc = gl.getAttribLocation(prog, 'a_pos')
+      gl.enableVertexAttribArray(loc)
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+
+      const uRes = gl.getUniformLocation(prog, 'u_res')
+      const uTime = gl.getUniformLocation(prog, 'u_time')
+      const uAmp = gl.getUniformLocation(prog, 'u_amp')
+
+      const frameMs = 1000 / frameRate
+      let scale = renderScale
+      const resize = () => {
+        const effectiveScale = Math.min(scale, maxRenderWidth / Math.max(1, canvas.clientWidth))
+        const w = Math.max(1, Math.round(canvas.clientWidth * effectiveScale))
+        const h = Math.max(1, Math.round(canvas.clientHeight * effectiveScale))
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w
+          canvas.height = h
         }
+        gl.viewport(0, 0, w, h)
       }
-      last = now
-      if (!activeRef.current) {
-        kill()
-        return
+      ro = new ResizeObserver(resize)
+      ro.observe(canvas)
+      resize()
+
+      let amp = 0
+      let last = 0
+      let running = false
+      let slowSum = 0
+      let slowCount = 0
+      const t0 = performance.now()
+
+      const frame = (now) => {
+        if (now - last < frameMs - 2) {
+          raf = requestAnimationFrame(frame)
+          return
+        }
+        const dt = Math.min((now - last) / 1000, 0.1)
+        // Adaptive quality: average over 24 drawn frames; step the resolution down if slow.
+        if (dt < 0.1) {
+          slowSum += dt * 1000
+          if (++slowCount === 24) {
+            if (slowSum / 24 > SLOW_FRAME_MS && scale > MIN_SCALE) {
+              scale = Math.max(MIN_SCALE, scale * 0.75)
+              resize()
+            }
+            slowSum = 0
+            slowCount = 0
+          }
+        }
+        last = now
+        if (!activeRef.current) {
+          kill()
+          return
+        }
+        // Ignite quickly (the flames grow up from the base).
+        amp += (1 - amp) * Math.min(1, dt * 5)
+        gl.clearColor(0, 0, 0, 0)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+        gl.uniform2f(uRes, canvas.width, canvas.height)
+        gl.uniform1f(uTime, (now - t0) / 1000)
+        gl.uniform1f(uAmp, amp)
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+        raf = requestAnimationFrame(frame)
       }
-      // Ignite quickly (the flames grow up from the base).
-      amp += (1 - amp) * Math.min(1, dt * 5)
-      gl.clearColor(0, 0, 0, 0)
-      gl.clear(gl.COLOR_BUFFER_BIT)
-      gl.uniform2f(uRes, canvas.width, canvas.height)
-      gl.uniform1f(uTime, (now - t0) / 1000)
-      gl.uniform1f(uAmp, amp)
+
+      // Put the fire out immediately and clear the canvas.
+      const kill = () => {
+        cancelAnimationFrame(raf)
+        running = false
+        amp = 0
+        gl.clearColor(0, 0, 0, 0)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+      }
+      killRef.current = kill
+
+      kickRef.current = () => {
+        if (running) return
+        running = true
+        last = performance.now()
+        raf = requestAnimationFrame(frame)
+      }
+      // Draw one empty frame now, so the first real one has nothing left to set up.
+      gl.uniform1f(uAmp, 0)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-      raf = requestAnimationFrame(frame)
+      if (activeRef.current) kickRef.current()
     }
-
-    // Put the fire out immediately and clear the canvas.
-    const kill = () => {
-      cancelAnimationFrame(raf)
-      running = false
-      amp = 0
-      gl.clearColor(0, 0, 0, 0)
-      gl.clear(gl.COLOR_BUFFER_BIT)
-    }
-    killRef.current = kill
-
-    kickRef.current = () => {
-      if (running) return
-      running = true
-      last = performance.now()
-      raf = requestAnimationFrame(frame)
-    }
-    if (activeRef.current) kickRef.current()
+    start()
 
     return () => {
       kickRef.current = () => {}
       killRef.current = () => {}
+      clearTimeout(poll)
       cancelAnimationFrame(raf)
-      ro.disconnect()
+      ro?.disconnect()
       gl.deleteBuffer(buf)
       gl.deleteProgram(prog)
       gl.deleteShader(vs)

@@ -10,6 +10,7 @@ import PlateSection from './components/PlateSection'
 import PortfolioSection from './components/PortfolioSection'
 import ProofSection from './components/ProofSection'
 import StepsSection from './components/StepsSection'
+import LaunchPlanSection from './components/LaunchPlanSection'
 import WorksSection from './components/WorksSection'
 import ContactSection from './components/ContactSection'
 
@@ -56,9 +57,7 @@ function App() {
         >
           <PortfolioSection active={activeSection === 1} />
           {/* One dark stage behind these sections so the glow flows across them */}
-          <div
-            className="bg-[#222222]"
-          >
+          <div className="intro-stage">
             <PerfectFitBand />
             <ProofSection />
             <HonestSection />
@@ -66,6 +65,7 @@ function App() {
           </div>
           <GuessSection />
           <StepsSection />
+          <LaunchPlanSection />
           <WorksSection />
           <ContactSection />
         </div>

@@ -14,7 +14,7 @@ const RED = '#d72638'
 // its corners land exactly where they are in Canva.
 const CARD_W = 760
 const CARD_H = 411
-const CARD_TRANSFORM = `translate(${u(195)}, ${u(227.5)}) scale(1.06972) perspective(${u(1856)}) rotateY(21.39deg) skewY(1.992deg)`
+const CARD_TRANSFORM = `translate(${u(195)}, ${u(227.5)}) scale(1.06972) perspective(${u(1856)}) rotateX(var(--proof-tilt-x, 0deg)) rotateY(calc(21.39deg + var(--proof-tilt-y, 0deg))) skewY(1.992deg)`
 
 // Dotted line from the card to the portrait, traced from the design.
 const LINE = [
@@ -45,6 +45,21 @@ const LINE_PATH = smoothPath(LINE)
 export default function ProofSection() {
   const [ref, inView] = useInView({ threshold: 0.35 })
 
+  const tiltCard = (event) => {
+    if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const section = event.currentTarget
+    const bounds = section.getBoundingClientRect()
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5
+    section.style.setProperty('--proof-tilt-x', `${-y * 10}deg`)
+    section.style.setProperty('--proof-tilt-y', `${x * 16}deg`)
+  }
+
+  const resetTilt = ({ currentTarget }) => {
+    currentTarget.style.removeProperty('--proof-tilt-x')
+    currentTarget.style.removeProperty('--proof-tilt-y')
+  }
+
   // Blur-in entrance, staggered by step. Once in, `filter: none` (a leftover
   // blur(0) would stop the glass pills from blurring what's behind them).
   const enter = (step, extra = '') => ({
@@ -61,11 +76,13 @@ export default function ProofSection() {
       ref={ref}
       id="proof"
       className="relative w-full"
+      onPointerMove={tiltCard}
+      onPointerLeave={resetTilt}
       style={{ '--u': 'calc(100cqw / 1920)', height: u(1080) }}
     >
       {/* White panel; continues as HonestSection's shrinking panel */}
       <div
-        className="absolute bg-white"
+        className="proof-panel absolute"
         style={{
           left: u(PANEL.left),
           right: u(PANEL.right),
@@ -126,7 +143,7 @@ export default function ProofSection() {
       {/* Copy card in perspective */}
       <div className="absolute top-0 left-0" style={enter(0)}>
         <article
-          className="absolute top-0 left-0 bg-white text-[#232323]"
+          className="proof-perspective-card absolute top-0 left-0 bg-white text-[#232323]"
           style={{
             width: u(CARD_W),
             height: u(CARD_H),

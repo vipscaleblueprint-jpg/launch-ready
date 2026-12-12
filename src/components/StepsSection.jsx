@@ -11,8 +11,8 @@ import useInView from '../hooks/useInView'
  * and copy), the next one peeking in at the right.
  *
  * The section pins and scrolling slides the row to the left, following the
- * scroll, so the steps out to the right come into view; after the last one
- * the page moves on. The whole section scales to fit the screen height,
+ * scroll, so the steps out to the right come into view; once the last one's
+ * copy is fully in (no empty space beside it) the page moves on. The whole section scales to fit the screen height,
  * so the heading and a full slide are always in view. Laid out on a
  * 1920 × 1240 artboard (Canva px; `--u` = one px).
  */
@@ -21,8 +21,13 @@ const u = (n) => `calc(${n} * var(--u))`
 const HEIGHT = 1240
 const RED = '#b8192b'
 const PITCH = 1678 // one slide to the next
+// The row stops with the last slide's copy (which ends CONTENT_RIGHT into the
+// slide) this far in from the right edge of the screen.
+const CONTENT_RIGHT = 1570
+const END_MARGIN = 180
 // Scroll (Canva px) per step, and a little extra at the end before moving on.
 const STEP = 700
+const START_HOLD = 640
 const END_HOLD = 250
 
 // The red frame. Each photo is a cutout at the same scale (0.5405), drawn
@@ -99,7 +104,9 @@ const STEPS = [
     cta: true,
   },
 ]
-const PIN = STEP * (STEPS.length - 1) + END_HOLD
+const LAST = (STEPS.length - 1) * PITCH
+// The longest the pin can be; it's trimmed to fit the screen's width.
+const PIN = START_HOLD + STEP * (STEPS.length - 1) + END_HOLD
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -116,11 +123,18 @@ export default function StepsSection() {
     let target = 0
     let current = null
     const measure = () => {
+      const section = track.parentElement
+      const unit = section.offsetHeight / HEIGHT
+      // How far the row travels, in steps: wider screens show more of it, so
+      // it has less far to go.
+      const shift = LAST + CONTENT_RIGHT + END_MARGIN - section.clientWidth / unit
+      const end = clamp(shift, 0, LAST) / PITCH
+      const height = u(HEIGHT + START_HOLD + STEP * end + END_HOLD)
+      if (wrap.style.height !== height) wrap.style.height = height
       const rect = wrap.getBoundingClientRect()
-      const unit = rect.height / (HEIGHT + PIN)
       // Artboard px scrolled since the section pinned.
       const scrolled = (-rect.top - (HEIGHT * unit - window.innerHeight)) / unit
-      target = clamp(scrolled / STEP, 0, STEPS.length - 1)
+      target = clamp((scrolled - START_HOLD) / STEP, 0, end)
     }
     // The row eases toward where the scroll says it should be, so it glides
     // instead of jumping with each wheel tick.

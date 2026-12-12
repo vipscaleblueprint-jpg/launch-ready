@@ -22,7 +22,7 @@ const CARD_W = 168
 const CARD_H = 134
 const DISC_R = 70 // disc radius (px); its centre is the card's top edge
 const MINI = 76 // minimised box size (px)
-const PAUSED = 104 // paused card size (px)
+const PAUSED = 56 // paused card size (px); it opens up again on hover
 const SPIN = 360 / 3.2 // degrees per second
 
 function Icon({ children, className = 'size-5' }) {
@@ -106,6 +106,7 @@ export default function MusicPlayer() {
   const minimised = collapsed && !expanded
   const discRef = useRef(null)
   useSpin(discRef, playing && !minimised)
+  const small = !playing && !expanded
 
   // A pause (including the section fade) closes the card even if the pointer
   // or keyboard focus is still over it. A fresh hover can open it again.
@@ -154,10 +155,11 @@ export default function MusicPlayer() {
         className="mp-card mp-glass relative overflow-hidden"
         data-paused={playing ? undefined : ''}
         data-collapsed={minimised ? '' : undefined}
+        data-small={small ? '' : undefined}
         style={{
-          width: minimised ? MINI : playing || expanded ? CARD_W : PAUSED,
-          height: minimised ? MINI : playing || expanded ? CARD_H : PAUSED,
-          borderRadius: minimised ? 18 : 24,
+          width: small ? PAUSED : minimised ? MINI : CARD_W,
+          height: small ? PAUSED : minimised ? MINI : CARD_H,
+          borderRadius: small ? 16 : minimised ? 18 : 24,
           '--r': `${DISC_R}px`,
         }}
       >
@@ -198,7 +200,7 @@ export default function MusicPlayer() {
           tabIndex={playing || minimised ? -1 : 0}
           className="mp-play absolute inset-0 grid cursor-pointer place-items-center"
         >
-          <PlayIcon className="size-10 text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]" />
+          <PlayIcon className={`${small ? 'size-6' : 'size-10'} text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)]`} />
         </button>
 
         {/* Minimised: a small cover box. Note while playing, play triangle
@@ -214,7 +216,7 @@ export default function MusicPlayer() {
               {playing ? (
                 <NoteIcon className="mp-note size-8 text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]" />
               ) : (
-                <PlayIcon className="size-9 text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]" />
+                <PlayIcon className="size-6 text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]" />
               )}
             </button>
             <button

@@ -145,21 +145,39 @@ export default function PlateSection() {
       <section
         ref={ref}
         id="plate"
-        className="sticky w-full text-white"
+        className="plate-stage sticky w-full text-white"
         style={{
           // Pinned with its bottom at the bottom of the screen
           top: `calc(100vh - ${u(HEIGHT)})`,
           height: u(HEIGHT),
-          // Darkens toward the bottom, as in Canva
-          background: 'linear-gradient(to bottom, rgba(10,10,10,0) 45%, #0c0c0c 100%)',
         }}
       >
-        <img
-          src={portrait}
-          alt="Jenesia Red holding a red telephone"
-          className="pointer-events-none absolute right-0 bottom-0 max-w-none select-none"
-          style={{ width: u(755) }}
-        />
+        <div className="pointer-events-none absolute right-0 bottom-0 overflow-hidden select-none" style={{ width: u(755) }}>
+          <svg width="0" height="0" aria-hidden="true" className="absolute">
+            <defs>
+              <filter id="plate-edge-soften" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation=".045" />
+              </filter>
+              <mask id="plate-portrait-sharp" maskContentUnits="objectBoundingBox" mask-type="luminance">
+                <rect width="1" height="1" fill="white" />
+                <path
+                  d="M-.2 1.02 C.2 .87 .35 .9 .57 .85 S.77 .63 .9 .58 Q1 .53 1.2 .45 V1.2 H-.2 Z"
+                  fill="black"
+                  filter="url(#plate-edge-soften)"
+                />
+              </mask>
+              <mask id="plate-portrait-soft" maskContentUnits="objectBoundingBox" mask-type="alpha">
+                <path
+                  d="M-.2 1.02 C.2 .87 .35 .9 .57 .85 S.77 .63 .9 .58 Q1 .53 1.2 .45 V1.2 H-.2 Z"
+                  fill="white"
+                  filter="url(#plate-edge-soften)"
+                />
+              </mask>
+            </defs>
+          </svg>
+          <img src={portrait} alt="" aria-hidden="true" className="plate-portrait-soft absolute inset-0 h-full w-full" />
+          <img src={portrait} alt="Jenesia Red holding a red telephone" className="plate-portrait-sharp block w-full" />
+        </div>
 
         {/* Tail of the red string from the section above, with its tassel
             level with the heading. Drawn here so it stays put while this
@@ -227,11 +245,10 @@ export default function PlateSection() {
                   className="flex w-full cursor-pointer items-center text-left"
                   style={{ paddingTop: u(16) }}
                 >
-                  <span
-                    className="plate-num shrink-0 font-bold"
-                    style={{ width: u(68), fontSize: u(NUMBER), letterSpacing: '-0.02em' }}
-                  >
-                    {String(i + 1).padStart(2, '0')}
+                  <span className="shrink-0" style={{ width: u(68), fontSize: u(NUMBER) }}>
+                    <span className="plate-num inline-block font-bold" style={{ letterSpacing: '-0.02em' }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
                   </span>
                   <span
                     className="plate-title relative font-bold whitespace-nowrap"

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import FaqSection from './FaqSection'
+import TapeBand from './TapeBand'
 import Testimonials from './Testimonials'
 import work1 from '../assets/works/work-01.jpg'
 import work2 from '../assets/works/work-02.jpg'
@@ -9,17 +10,16 @@ import work4 from '../assets/works/work-04.jpg'
 import work5 from '../assets/works/work-05.jpg'
 
 /*
- * Section 7, "Take a Look.": script heading, a short intro, three tabs
- * (funnels and strategies / social reels / creatives) and the chosen tab's
- * work in a carousel: cards start at the left margin with the next one
- * peeking in at the right. Browse with a swipe, sideways scroll, or by
- * dragging; it snaps to a card. A light wedge rises behind the cards from
- * the bottom left and leads into the FAQ.
- * Laid out on a 1920 × 1260 artboard (Canva px; `--u` = one px).
+ * Section 7, "Case Studies": the chosen tab's work as a vertical stack of
+ * cards on the left, the heading and tabs on the right. The section pins while
+ * you scroll and the cards move up one at a time, the one in the middle large
+ * and bright with its neighbours peeking above and below. Sliding tapes mark
+ * where it leads into the FAQ.
+ * Laid out on a 1920px-wide artboard (Canva px; `--u` = one px).
  */
 const u = (n) => `calc(${n} * var(--u))`
+const clamp = (n, max = 1) => Math.min(max, Math.max(0, n))
 
-const HEIGHT = 1134
 const RED = '#b8192b'
 
 // The work, by tab. Reels and creatives use placeholders until their
@@ -34,77 +34,80 @@ const TABS = [
     ],
   },
   {
-    label: 'social reels',
-    works: [
-      { src: work4, alt: 'Social reel 01 (placeholder)' },
-      { src: work5, alt: 'Social reel 02 (placeholder)' },
-    ],
-  },
-  {
     label: 'creatives',
     works: [
       { src: work5, alt: 'Creative 01 (placeholder)' },
       { src: work1, alt: 'Creative 02 (placeholder)' },
     ],
   },
+  {
+    label: 'social reels',
+    works: [
+      { src: work4, alt: 'Social reel 01 (placeholder)' },
+      { src: work5, alt: 'Social reel 02 (placeholder)' },
+    ],
+  },
 ]
 
-const TAB = { top: 331, width: 347, height: 66, gap: 36 }
-const CARD = { top: 473, width: 1004, height: 565, gap: 59, radius: 23 }
-const LEFT = 125 // page margin the heading, tabs and first card line up with
-// Room around the row so the cards' glow isn't cut off
-const GLOW = 40
+const CARD = { left: 77, width: 1118, height: 630, radius: 25 }
+const PITCH = 645 // centre-to-centre distance between stacked cards
+const STEP = 600 // scroll distance that brings up the next card
+const SIDE = { scale: 0.89, shift: -31, opacity: 0.55 } // cards not in focus
+const COLUMN = 1330 // left edge of the heading, intro and tabs
+const TAB = { top: 125, width: 385, height: 75, gap: 34 }
+// Position measured from the middle of the screen.
+const mid = (n) => `calc(50% + ${n} * var(--u))`
 
 export default function WorksSection() {
   const [ref, inView] = useInView({ threshold: 0.25 })
   const [tab, setTab] = useState(0)
-  const trackRef = useRef(null)
-
-  // Card-to-card distance in px.
-  const pitch = () => {
-    const track = trackRef.current
-    return ((CARD.width + CARD.gap) * track.clientWidth) / 1920
-  }
+  const wrapRef = useRef(null)
+  const cardRefs = useRef([])
+  const works = TABS[tab].works
+  // A copy of the last card goes above and of the first below, so there is
+  // always a card peeking in on both sides.
+  const stack = [works.at(-1), ...works, works[0]]
 
   useEffect(() => {
-    const track = trackRef.current
-    if (!track) return
-    // Drag with the mouse (touch and trackpads scroll it natively).
-    let drag = null
-    const onDown = (e) => {
-      if (e.pointerType !== 'mouse' || e.button !== 0) return
-      drag = { x: e.clientX, left: track.scrollLeft, moved: false }
-      track.style.scrollSnapType = 'none'
+    const wrap = wrapRef.current
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const unit = ref.current.firstElementChild.clientWidth / 1920
+      if (!unit) return
+      const travel = clamp(-wrap.getBoundingClientRect().top / (STEP * unit), works.length - 1)
+      // Each card rests for a moment before the next one starts to move.
+      const t = clamp((travel % 1 - 0.2) / 0.6)
+      const progress = Math.floor(travel) + t * t * (3 - 2 * t)
+      cardRefs.current.forEach((card, i) => {
+        if (!card) return
+        const offset = i - 1 - progress
+        const away = Math.min(1, Math.abs(offset))
+        card.style.transform = `translate(${SIDE.shift * away * unit}px, ${offset * PITCH * unit}px) scale(${1 - (1 - SIDE.scale) * away})`
+        card.style.opacity = 1 - (1 - SIDE.opacity) * away
+        card.style.zIndex = away < 0.5 ? 2 : 1
+      })
     }
-    const onMove = (e) => {
-      if (!drag) return
-      const dx = e.clientX - drag.x
-      if (Math.abs(dx) > 4) drag.moved = true
-      track.scrollLeft = drag.left - dx
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
     }
-    const onUp = () => {
-      if (!drag) return
-      const left = track.scrollLeft
-      drag = null
-      track.style.scrollSnapType = ''
-      // Settle on the nearest card.
-      track.scrollLeft = left
-      track.scrollTo({ left: Math.round(left / pitch()) * pitch(), behavior: 'smooth' })
-    }
-    track.addEventListener('pointerdown', onDown)
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
+    update()
+    window.addEventListener('scroll', schedule, { capture: true, passive: true })
+    window.addEventListener('resize', schedule)
     return () => {
-      track.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule, { capture: true })
+      window.removeEventListener('resize', schedule)
     }
-  }, [])
+  }, [works, ref])
 
   // A new tab starts back at its first card.
-  useEffect(() => {
-    trackRef.current?.scrollTo({ left: 0 })
-  }, [tab])
+  const choose = (next) => {
+    const wrap = wrapRef.current
+    const above = wrap.getBoundingClientRect().top
+    if (above < 0) wrap.parentElement.scrollTop += above
+    setTab(next)
+  }
 
   // Blur-in entrance, staggered by step (replays when you scroll back).
   const enter = (step) => ({
@@ -118,126 +121,168 @@ export default function WorksSection() {
 
   return (
     <>
-      <section
-        ref={ref}
+      <div
+        ref={wrapRef}
         id="work"
-        className="relative w-full overflow-hidden bg-[#222222] text-white"
-        style={{ '--u': 'calc(100cqw / 1920)', height: u(HEIGHT) }}
+        className="works relative w-full text-white"
+        style={{ '--u': 'calc(100cqw / 1920)', height: `calc(100dvh + ${(works.length - 1) * STEP} * min(100cqw / 1920, 100dvh / 900))` }}
       >
-        {/* Light wedge rising from the bottom left, behind the cards */}
+        <section
+          ref={ref}
+          aria-labelledby="work-heading"
+          className="works-stage sticky top-0 w-full overflow-hidden"
+          style={{ height: '100dvh' }}
+        >
+          {/* The artboard: shrinks to fit on short screens, so nothing is cut off. */}
+          <div
+            className="relative mx-auto h-full"
+            style={{ '--u': 'min(100cqw / 1920, 100dvh / 900)', width: u(1920) }}
+          >
+            {/* The work */}
+            <div
+              key={tab}
+              className="works-stack works-swap absolute inset-y-0 left-0"
+              style={{ width: u(COLUMN - 40) }}
+              role="tabpanel"
+              aria-label={TABS[tab].label}
+            >
+              {stack.map((work, i) => (
+                <div
+                  key={i}
+                  ref={(el) => (cardRefs.current[i] = el)}
+                  aria-hidden={i === 0 || i === stack.length - 1 || undefined}
+                  className="works-slot absolute"
+                  style={{ left: u(CARD.left), top: mid(-CARD.height / 2), width: u(CARD.width), height: u(CARD.height) }}
+                >
+                  <div style={enter(1 + Math.min(i, 3))}>
+                    <img
+                      src={work.src}
+                      alt={work.alt}
+                      draggable="false"
+                      className="works-card block bg-white object-cover select-none"
+                      style={{ width: u(CARD.width), height: u(CARD.height), borderRadius: u(CARD.radius) }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <span
+              aria-hidden="true"
+              className="font-smooth absolute leading-none whitespace-nowrap"
+              style={{ left: u(COLUMN - 62), top: mid(-314), fontSize: u(92), color: '#c01d30', transform: 'rotate(-13deg) scale(0.55, 0.82)', transformOrigin: '0 50%', ...enter(0) }}
+            >
+              take a Look
+            </span>
+            <h2
+              id="work-heading"
+              className="absolute font-black whitespace-nowrap uppercase"
+              style={{ left: u(COLUMN - 6), top: mid(-272), fontSize: u(101), letterSpacing: '-0.07em', lineHeight: 0.93, ...enter(1) }}
+            >
+              Case
+              <br />
+              Studies<span style={{ color: '#d62236' }}>.</span>
+            </h2>
+            <p
+              className="absolute whitespace-nowrap"
+              style={{ left: u(COLUMN - 4), top: mid(-42), fontSize: u(29), lineHeight: u(31), letterSpacing: '-0.04em', ...enter(2) }}
+            >
+              A little preview of what I&rsquo;ve been creating
+              <br />
+              for coaches, consultants, and service-
+              <br />
+              based entrepreneurs.
+            </p>
+
+            {/* Tabs */}
+            <div
+              role="tablist"
+              aria-label="Kind of work"
+              aria-orientation="vertical"
+              className="absolute flex flex-col"
+              style={{ left: u(COLUMN), top: mid(TAB.top), gap: u(TAB.gap), ...enter(3) }}
+            >
+              {TABS.map((t, i) => {
+                const on = i === tab
+                return (
+                  <button
+                    key={t.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => choose(i)}
+                    className="flex cursor-pointer items-center text-white transition-[background-color,box-shadow,translate] duration-300 hover:translate-x-1"
+                    style={{
+                      width: u(TAB.width),
+                      height: u(TAB.height),
+                      borderRadius: u(13),
+                      paddingLeft: u(31),
+                      gap: u(16),
+                      fontSize: u(30),
+                      letterSpacing: '-0.04em',
+                      background: on ? '#d62236' : '#6f6a66',
+                      boxShadow: on
+                        ? `0 0 0 ${u(5)} #343434, 0 0 0 ${u(8)} rgba(214,34,54,0.75), 0 0 ${u(34)} rgba(214,34,54,0.55)`
+                        : `0 ${u(8)} ${u(20)} rgba(0,0,0,0.25)`,
+                    }}
+                  >
+                    <span
+                      className="block shrink-0 transition-colors duration-300"
+                      style={{ width: u(28), height: u(28), borderRadius: u(4), background: on ? '#9e1222' : '#8d8781' }}
+                    />
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* A tape along the diagonal edge that leads into the FAQ */}
+      <div
+        className="works-exit relative w-full overflow-hidden"
+        style={{ '--u': 'calc(100cqw / 1920)', height: u(340) }}
+      >
         <div
           aria-hidden="true"
-          className="absolute inset-0"
-          style={{ background: 'var(--faq-testimonials-bg)', clipPath: `polygon(0 ${u(855)}, 100% ${u(HEIGHT - 60)}, 100% 100%, 0 100%)` }}
+          className="works-faq-wedge absolute inset-0"
+          style={{ clipPath: `polygon(0 ${u(100)}, 100% ${u(310)}, 100% 100%, 0 100%)` }}
         />
-
-        <h2
-          className="font-smooth absolute leading-none font-normal whitespace-nowrap"
-          style={{ left: u(LEFT - 10), top: u(54), fontSize: u(135), letterSpacing: '-0.02em', color: RED, ...enter(0) }}
-        >
-          Take a Look.
-        </h2>
-        <p
-          className="absolute whitespace-nowrap"
-          style={{ left: u(LEFT), top: u(194), fontSize: u(32.5), lineHeight: u(32.5), letterSpacing: '-0.03em', ...enter(1) }}
-        >
-          A little preview of what I&rsquo;ve been creating
-          <br />
-          for coaches, consultants, and service-based entrepreneurs.
-        </p>
-
-        {/* Tabs */}
-        <div
-          role="tablist"
-          aria-label="Kind of work"
-          className="absolute flex"
-          style={{ left: u(LEFT), top: u(TAB.top), gap: u(TAB.gap), ...enter(2) }}
-        >
-          {TABS.map((t, i) => {
-            const on = i === tab
-            return (
-              <button
-                key={t.label}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                onClick={() => setTab(i)}
-                className="flex cursor-pointer items-center text-white transition-[background-color,box-shadow,translate] duration-300 hover:-translate-y-0.5"
-                style={{
-                  width: u(TAB.width),
-                  height: u(TAB.height),
-                  borderRadius: u(9),
-                  paddingLeft: u(27),
-                  gap: u(16),
-                  fontSize: u(25),
-                  letterSpacing: '-0.03em',
-                  background: on ? '#d62236' : '#6b6560',
-                  boxShadow: on
-                    ? `0 0 0 ${u(3)} #222222, 0 0 0 ${u(5)} rgba(214,34,54,0.7), 0 0 ${u(30)} rgba(214,34,54,0.55)`
-                    : `0 ${u(8)} ${u(20)} rgba(0,0,0,0.25)`,
-                }}
-              >
-                <span
-                  className="block shrink-0 transition-colors duration-300"
-                  style={{ width: u(23), height: u(23), borderRadius: u(3), background: on ? '#9e1222' : '#8d8781' }}
-                />
-                {t.label}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* The work */}
-        <div
-          ref={trackRef}
-          key={tab}
-          className="works-track works-swap no-scrollbar absolute right-0 left-0 flex cursor-grab snap-x snap-mandatory overflow-x-auto overflow-y-hidden select-none active:cursor-grabbing"
-          style={{
-            top: u(CARD.top - GLOW),
-            gap: u(CARD.gap),
-            padding: `${u(GLOW)} ${u(1920 - LEFT - CARD.width)} ${u(GLOW * 2.5)} ${u(LEFT)}`,
-            scrollPaddingLeft: u(LEFT),
-          }}
-          role="tabpanel"
-          aria-roledescription="carousel"
-          aria-label={TABS[tab].label}
-        >
-          {TABS[tab].works.map((work, i) => (
-            <div key={work.alt} className="shrink-0 snap-start" style={enter(3 + Math.min(i, 2))}>
-              <img
-                src={work.src}
-                alt={work.alt}
-                draggable="false"
-                className="works-card block max-w-none bg-white object-cover"
-                style={{ width: u(CARD.width), height: u(CARD.height), borderRadius: u(CARD.radius) }}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
+        <TapeBand top={172} angle={6.2} />
+      </div>
 
       <FaqSection />
 
-      {/* Success Looks Good on You */}
       <section
         id="success"
+        aria-labelledby="testimonials-heading"
         className="testimonials relative z-10 w-full"
         style={{ '--u': 'calc(100cqw / 1920)', height: u(1100) }}
       >
-        <h2
-          className="font-smooth absolute leading-none font-normal whitespace-nowrap"
-          style={{ left: u(210), top: u(255), fontSize: u(70), color: RED, transform: 'rotate(-8deg)', transformOrigin: 'left bottom' }}
-        >
-          Success Looks Good on You
-        </h2>
-        <p
-          className="absolute whitespace-nowrap text-[#222222]"
-          style={{ left: u(205), top: u(392), fontSize: u(37), lineHeight: u(37), letterSpacing: '-0.05em' }}
-        >
-          <strong className="font-bold">Real stories. Bold moves. Meaningful progress.</strong>
-          <br />
-          See how others have turned their goals into reality and made their next big move with confidence.
-        </p>
+        <header className="absolute inset-x-0 text-center text-[#222222]" style={{ top: u(180) }}>
+          <h2
+            id="testimonials-heading"
+            className="relative isolate inline-block font-black uppercase"
+            style={{ fontSize: u(92), lineHeight: 1, letterSpacing: '-0.07em' }}
+          >
+            <span
+              aria-hidden="true"
+              className="font-smooth absolute -z-10 font-normal normal-case tracking-normal"
+              style={{ left: u(-124), top: u(-29), fontSize: u(62), color: '#c77f87', transform: 'rotate(-11deg)' }}
+            >
+              testimonials
+            </span>
+            Don&apos;t just take
+            <br />
+            my word for it<span className="text-brand-red-dark">.</span>
+          </h2>
+          <p style={{ marginTop: u(32), fontSize: u(30), lineHeight: 1.03, letterSpacing: '-0.045em' }}>
+            These are people who were once looking for the same things you are.
+            <br />
+            Take a look at what they have to say.
+          </p>
+        </header>
         <Testimonials />
       </section>
     </>

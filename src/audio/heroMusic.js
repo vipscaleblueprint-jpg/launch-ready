@@ -26,7 +26,7 @@ const STOP_AFTER = 0.09 // seconds (audio clock) until a faded-out voice is stop
 
 let ctx = null
 let master = null // overall volume / mute
-let fader = null // scroll fade through the Honest section (1 = full)
+let fader = null // scroll fade into the Honest section (1 = full)
 let scrollFaded = false // paused by that fade, so scrolling back resumes it
 let wasPastEnd = false
 let analyser = null
@@ -177,6 +177,12 @@ export function pauseMusic() {
   pauseNow()
 }
 
+// Stop music that a hover started after the visitor had moved on (the contact
+// buttons), keeping the spot for next time.
+export function stopMusic() {
+  if (ctx && wanted) pauseNow()
+}
+
 // Let the music gently finish as the portfolio intro comes into view.
 export function fadeOutMusic(seconds = 2) {
   if (!ctx || !wanted) return
@@ -204,9 +210,9 @@ export function fadeOutMusic(seconds = 2) {
   }
 }
 
-// Scroll fade: `level` runs 1 → 0 through the Honest section (null when
-// outside it). The music pauses at the section's end and picks up again if
-// the visitor scrolls back into it.
+// Scroll fade: `level` runs 1 → 0 as the Honest section scrolls into view.
+// The music pauses once it reaches 0 (`pastEnd`) and picks up again if the
+// visitor scrolls back above that point.
 export function setScrollFade(level, pastEnd) {
   if (!ctx || !fader) return
   const now = ctx.currentTime

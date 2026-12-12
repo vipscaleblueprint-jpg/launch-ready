@@ -153,7 +153,7 @@ export default function GlossyRope({ points, anchor, occlusion, id, viewBox, cla
         {occlusion && (
           <mask id={`${id}-occlusion`} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
             <rect x="-5%" y="-5%" width="110%" height="110%" fill="white" />
-            <polygon points={occlusion} fill="black" />
+            {[].concat(occlusion).map((shape) => <polygon key={shape} points={shape} fill="black" />)}
           </mask>
         )}
       </defs>

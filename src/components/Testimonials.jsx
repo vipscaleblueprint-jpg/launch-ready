@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import useInView from '../hooks/useInView'
 
 /*
- * Pinned testimonial cards under "Success Looks Good on You": 4:3 cards that
+ * Pinned testimonial cards: 4:3 cards that
  * overlap, each angled in perspective and held by a strip of tape, their lower
  * half lost in a blur that deepens towards the bottom. Hover (or focus) a card
  * and it slides up out of the blur and faces front. Three sit in the middle
- * with one peeking in at each side; scrolling over the row moves through the
+ * with one peeking in at each side; scrolling over a card moves through the
  * rest. Sized in Canva px (`--u`).
  */
 const u = (n) => `calc(${n} * var(--u))`
@@ -46,13 +46,15 @@ export default function Testimonials() {
     return () => observer.disconnect()
   }, [ref])
 
-  // A mouse wheel (or vertical swipe) over the row moves it sideways. Once
-  // it reaches either end, the page scrolls as usual.
+  // A mouse wheel (or vertical swipe) over a card moves the row sideways.
+  // Anywhere else, or once it reaches either end, the page scrolls as usual.
   useEffect(() => {
     const track = ref.current
     if (!track) return
     const onWheel = (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return // zoom, or already sideways
+      // Not on the empty space above the cards (where they rise to on hover).
+      if (!e.target.closest('.testi-slot')) return
       // Only once the whole row is on screen, so the page isn't caught early.
       const rect = track.getBoundingClientRect()
       if (rect.top < -40 || rect.bottom > window.innerHeight + 40) return

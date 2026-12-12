@@ -39,12 +39,29 @@ export default function PerfectFitBand() {
   const running = inView && !hovered
   const next = () => setIndex((i) => (i + 1) % STATEMENTS.length)
 
+  const tiltCard = ({ currentTarget, pointerType, clientX, clientY }) => {
+    if (pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const bounds = currentTarget.getBoundingClientRect()
+    const x = (clientX - bounds.left) / bounds.width - 0.5
+    const y = (clientY - bounds.top) / bounds.height - 0.5
+    currentTarget.style.setProperty('--band-tilt-x', `${-y * 8}deg`)
+    currentTarget.style.setProperty('--band-tilt-y', `${x * 12}deg`)
+  }
+
+  const resetTilt = ({ currentTarget }) => {
+    currentTarget.style.removeProperty('--band-tilt-x')
+    currentTarget.style.removeProperty('--band-tilt-y')
+  }
+
   return (
     <section
       ref={ref}
       id="perfect-fit"
       data-in={inView || undefined}
       className="relative w-full overflow-hidden text-white"
+      onPointerMove={tiltCard}
+      onPointerLeave={resetTilt}
+      onPointerCancel={resetTilt}
       style={{
         '--u': 'calc(100cqw / 1920)',
         height: u(382.5), // 450 × 0.85
@@ -52,48 +69,49 @@ export default function PerfectFitBand() {
     >
       {/* Content shifted up so it stays centred in the shorter band */}
       <div className="absolute inset-0" style={{ transform: `translateY(${u(-33.75)})` }}>
-      <h2 className="absolute top-0 left-0 font-normal">
-        <span
-          className="band-write font-bestie absolute leading-none whitespace-nowrap text-brand-red"
-          style={{ left: u(328), top: u(177.3), fontSize: u(49.5), ...delay(0) }}
-        >
-          Launch Ready!
-        </span>
-        <span
-          className="band-in absolute leading-none font-extrabold whitespace-nowrap"
+      <div className="band-tilt absolute" style={{ left: u(320), top: u(177.3), width: u(710), height: u(105) }}>
+        <h2 className="absolute top-0 left-0 font-normal">
+          <span
+            className="band-write font-bestie absolute leading-none whitespace-nowrap text-brand-red"
+            style={{ left: u(8), fontSize: u(49.5), ...delay(0) }}
+          >
+            Launch Ready!
+          </span>
+          <span
+            className="band-in absolute leading-none font-extrabold whitespace-nowrap"
+            style={{
+              left: u(356),
+              top: u(2.9),
+              fontSize: u(45),
+              letterSpacing: '-0.04em',
+              ...delay(450),
+            }}
+          >
+            is perfect <em>if you:</em>
+          </span>
+        </h2>
+        <p
+          className="band-in absolute leading-none font-semibold whitespace-nowrap"
           style={{
-            left: u(676),
-            top: u(180.2),
-            fontSize: u(45),
-            letterSpacing: '-0.04em',
-            ...delay(450),
+            top: u(71.2),
+            fontSize: u(28),
+            letterSpacing: '-0.05em',
+            ...delay(650),
           }}
         >
-          is perfect <em>if you:</em>
-        </span>
-      </h2>
-      <p
-        className="band-in absolute leading-none font-semibold whitespace-nowrap"
-        style={{
-          left: u(320),
-          top: u(248.5),
-          fontSize: u(28),
-          letterSpacing: '-0.05em',
-          ...delay(650),
-        }}
-      >
-        If you&rsquo;re ready to take your offer then this is your next step
-      </p>
+          If you&rsquo;re ready to take your offer then this is your next step
+        </p>
+      </div>
 
       {/* Statement box */}
       <div
-        className="absolute"
+        className="band-tilt absolute"
         style={{ left: u(1094), top: u(126), width: u(545) }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
         <div
-          className="band-box relative bg-white/[0.13]"
+          className="band-box relative"
           style={{ height: u(185), borderRadius: u(14), ...delay(300) }}
           aria-live="polite"
         >

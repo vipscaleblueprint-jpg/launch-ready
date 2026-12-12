@@ -1,11 +1,16 @@
 ﻿import { useEffect, useRef } from 'react'
 import GlossyRope from './GlossyRope'
-import photo from '../assets/picsection6.png'
+import photo from '../assets/picsection6.jpg'
 
 const WIDTH = 1920
 const HEIGHT = 1080
 const PIN = 1560
-const START_ZOOM = 1.43
+const START_ZOOM = 1.11
+const END_ZOOM = START_ZOOM * 1.015
+const OPENING_TOP_CROP = 120
+const RIGHT_PAN = WIDTH * 0.025
+// Bare backdrop above the figures: the most the final wide shot may crop off.
+const TOP_SPACE = 155
 
 const u = (n) => `calc(${n} * var(--u))`
 const clamp = (n, max = 1) => Math.min(max, Math.max(0, n))
@@ -17,45 +22,42 @@ const mix = (a, b, t) => a + (b - a) * t
 
 // Trace against the 1150 x 647 photo preview, then map to the shared scene.
 const photoPoint = ([x, y]) => [(x / 1150) * WIDTH, (y / 647) * HEIGHT]
-const THIRD_POSE = photoPoint([724, 274])
-const FOURTH_POSE = photoPoint([1023, 135])
-
-function framePose([x, y], zoom, viewHeight, screenX, screenY) {
-  return {
-    x: clamp(x * zoom - WIDTH * screenX, WIDTH * (zoom - 1)),
-    y: clamp(y * zoom - viewHeight * screenY, Math.max(0, HEIGHT * zoom - viewHeight)),
-    zoom,
-  }
-}
-
 function composeShot(progress, viewHeight) {
-  const openingY = clamp(HEIGHT * START_ZOOM - viewHeight - 28 * START_ZOOM, 402 * START_ZOOM)
-  const third = framePose(THIRD_POSE, 1.55, viewHeight, 0.66, 0.38)
-  const fourth = framePose(FOURTH_POSE, 1.72, viewHeight, 0.81, 0.24)
-  const pan = ease((progress - 0.1) / 0.65)
-  // A single curve carries the opening frame past the third pose and into the fourth.
-  const x = mix(mix(0, third.x, pan), mix(third.x, fourth.x, pan), pan)
-  const y = mix(mix(openingY, third.y, pan), mix(third.y, fourth.y, pan), pan)
-  const zoom = mix(mix(START_ZOOM, third.zoom, pan), mix(third.zoom, fourth.zoom, pan), pan)
-
-  // Use the spare space above the seated pose to keep the wide shot full bleed.
-  const pullback = ease((progress - 0.82) / 0.18)
-  const wideZoom = Math.min(1, viewHeight / (HEIGHT - 155))
+  const topCrop = OPENING_TOP_CROP + Math.max(0, HEIGHT - viewHeight) * 0.67
+  const openingY = clamp(HEIGHT * START_ZOOM - viewHeight, topCrop)
+  const pan = ease((progress - 0.1) / 0.8)
+  const zoom = mix(START_ZOOM, END_ZOOM, pan)
+  // Last stretch: pull back to show the whole photo (shrinking it to fit on
+  // screens too short for that).
+  const pullback = ease((progress - 0.78) / 0.2)
+  const wideZoom = Math.min(1, viewHeight / (HEIGHT - TOP_SPACE))
   const wideY = HEIGHT * wideZoom - viewHeight
   return {
-    x: mix(x, (WIDTH * wideZoom - WIDTH) / 2, pullback),
-    y: mix(y, wideY < 0 ? wideY / 2 : wideY, pullback),
+    x: mix(RIGHT_PAN * pan, (WIDTH * wideZoom - WIDTH) / 2, pullback),
+    y: mix(
+      (openingY + viewHeight / 2) * (zoom / START_ZOOM) - viewHeight / 2,
+      wideY < 0 ? wideY / 2 : wideY,
+      pullback,
+    ),
     zoom: mix(zoom, wideZoom, pullback),
   }
 }
 
+// Traced from the design mockup, in scene px: in from the left, under the
+// joined hands, round the laptop, out to her fingertips, back around the legs,
+// then up past the chair and off the top.
 const ROPE = [
-  [-28, 413], [82, 435], [167, 462], [225, 496], [290, 535],
-  [348, 513], [377, 537], [425, 570], [488, 578], [545, 554],
-  [568, 522], [540, 493], [523, 468], [588, 474], [653, 436],
-  [705, 414], [775, 424], [836, 401], [894, 354], [914, 310],
-  [894, 271], [923, 239], [978, 223], [1030, 234], [1100, 245], [1175, 215],
-].map(photoPoint)
+  [-63, 757], [-5, 727], [76, 712], [182, 701], [280, 709], [353, 728],
+  [416, 765], [450, 806], [519, 847], [593, 858], [623, 896], [658, 962],
+  [715, 999], [792, 1009], [881, 1014], [971, 1014], [1044, 1007], [1084, 977],
+  [1101, 926], [1101, 869], [1091, 800], [1067, 752], [1033, 727], [1084, 746],
+  [1150, 772], [1231, 792], [1328, 816], [1426, 831], [1515, 836], [1589, 832],
+  [1623, 808], [1627, 769], [1611, 731], [1580, 708], [1532, 691], [1479, 658],
+  [1418, 621], [1369, 580], [1330, 525], [1310, 466], [1314, 418], [1341, 393],
+  [1385, 367], [1434, 322], [1475, 267], [1509, 210], [1537, 167], [1570, 122],
+  [1601, 70], [1633, 11],
+]
+const HANDS = ROPE[9]
 
 // Put the joined fingers back in front of the rope, including its shadow.
 const HAND_OCCLUSION = [
@@ -64,10 +66,18 @@ const HAND_OCCLUSION = [
   [346, 530], [339, 526], [331, 522],
 ].map(photoPoint).map((point) => point.join(',')).join(' ')
 
+// The rope passes behind the upper sock.
+const SOCK_OCCLUSION = [
+  [1472, 704], [1486, 693], [1498, 682], [1513, 672], [1521, 662], [1517, 652],
+  [1524, 642], [1545, 638], [1578, 641], [1592, 660], [1578, 674], [1553, 687],
+  [1530, 702], [1512, 718], [1498, 733], [1474, 730],
+].map((point) => point.join(',')).join(' ')
+const OCCLUSIONS = [HAND_OCCLUSION, SOCK_OCCLUSION]
+
 const CHIPS = [
-  { label: 'this will work', at: [188, 439], stage: 0 },
-  { label: 'roadblocks and challenges', at: [522, 360], stage: 0.3 },
-  { label: 'I\u2019m making sales', at: [926, 116], stage: 0.68 },
+  { label: 'this will work', at: [255, 461], stage: 0 },
+  { label: 'roadblocks and challenges', at: [683, 328], stage: 0.3 },
+  { label: 'I\u2019m making sales', at: [912, 107], stage: 0.68, litAtOpening: true },
 ].map((chip) => ({ ...chip, at: photoPoint(chip.at) }))
 
 export default function GuessSection() {
@@ -102,14 +112,25 @@ export default function GuessSection() {
         : mix(progress, target, 1 - Math.exp(-elapsed / 110))
       if (Math.abs(target - progress) < 0.0005) progress = target
 
-      const { x, y, zoom } = composeShot(progress, viewHeight)
+      const { x, y, zoom } = composeShot(reduced ? 0 : progress, viewHeight)
       scene.style.transform = `translate3d(${-x * unit}px, ${-y * unit}px, 0) scale(${zoom})`
       const ropeProgress = clamp((progress - 0.025) / 0.675)
       scene.style.setProperty('--guess-rope-dash', `${ropeProgress} 2`)
       scene.style.setProperty('--guess-rope-visibility', ropeProgress > 0.001 ? 'visible' : 'hidden')
-      section.style.setProperty('--guess-intro', reduced ? 1 : 1 - ease((progress - 0.12) / 0.22))
-      section.style.setProperty('--guess-outro', reduced ? 1 : ease((progress - 0.88) / 0.12))
-      chipRefs.current.forEach((chip, i) => chip?.toggleAttribute('data-lit', progress >= CHIPS[i].stage))
+      // All the copy shows on the opening frame, clears for the pan, and returns
+      // for the final wide shot.
+      const copy = reduced ? 1 : Math.max(
+        1 - ease((progress - 0.12) / 0.22),
+        ease((progress - 0.88) / 0.12),
+      )
+      section.style.setProperty('--guess-intro', copy)
+      section.style.setProperty('--guess-outro', copy)
+      chipRefs.current.forEach((chip, i) => {
+        const { at: [, chipY], stage, litAtOpening } = CHIPS[i]
+        chip?.toggleAttribute('data-lit', progress >= stage || (litAtOpening && progress <= 0.1))
+        // Don't show a label while the top of the screen would slice through it.
+        chip?.toggleAttribute('data-clipped', chipY * zoom - y < 12)
+      })
       if (progress !== target) frame = requestAnimationFrame(update)
     }
     const schedule = () => {
@@ -150,8 +171,8 @@ export default function GuessSection() {
           <img
             src={photo}
             alt="Four poses of Jenesia Red, from reclining on the floor to reading in a chair"
-            width={4839}
-            height={2723}
+            width={4175}
+            height={2349}
             loading="lazy"
             decoding="async"
             className="absolute inset-0 h-full w-full select-none"
@@ -159,8 +180,8 @@ export default function GuessSection() {
           <GlossyRope
             id="guess-rope"
             points={ROPE}
-            occlusion={HAND_OCCLUSION}
-            anchor={ROPE[5]}
+            occlusion={OCCLUSIONS}
+            anchor={HANDS}
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="guess-rope pointer-events-none absolute inset-0 h-full w-full overflow-visible"
           />
@@ -182,10 +203,14 @@ export default function GuessSection() {
           <h2 id="guess-heading" className="font-smooth leading-none">Let me Guess...</h2>
           <p>You&rsquo;re juggling content, design, tech, funnels, and ads. The more you learn, the messier it gets.</p>
           <p>Deep down, you know your course could <em>change lives...</em></p>
+          <p className="guess-intro-gap">
+            That gap between &ldquo;this will work&rdquo; and &ldquo;I&rsquo;m making sales&rdquo;?
+            <br />
+            That&rsquo;s where most creators quit.
+          </p>
         </div>
 
         <div className="guess-copy guess-outro font-poppins absolute">
-          <p>That gap between &ldquo;this will work&rdquo; and &ldquo;I&rsquo;m making sales&rdquo;? That&rsquo;s where most creators quit.</p>
           <p className="guess-outro-script font-bestie leading-none">But not you, You&rsquo;re still here</p>
           <p>That right there? That&rsquo;s what separates coaches who dabble from creators who scale.</p>
         </div>

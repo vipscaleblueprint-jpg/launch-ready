@@ -2,22 +2,19 @@ import { useEffect, useRef } from 'react'
 import { trackPixel } from '../metaPixel'
 
 /*
- * Post-booking Thank You page.
- * Rendered at `/thank-you` (and inside <BookingModal /> upon booking completion).
+ * Post-booking Thank You page rendered at `/thank-you`.
  * Fires the Meta Pixel `Schedule` conversion event once on display.
  */
-export default function ThankYouPage({ inModal = false }) {
+export default function ThankYouPage() {
   const tracked = useRef(false)
 
   useEffect(() => {
-    if (!inModal) {
-      document.title = 'Thank You! — Launch Ready!'
-    }
+    document.title = 'Thank You! — Launch Ready!'
 
     // If LeadConnector redirected the BookingModal iframe to `/thank-you`,
-    // notify the parent modal so it can display the thank-you view directly
-    // without double-firing the pixel event.
-    if (!inModal && window.self !== window.top) {
+    // break out of the modal and navigate the top-level page to `/thank-you`
+    // so the Schedule event fires once on the full page.
+    if (window.self !== window.top) {
       try {
         if (window.parent.location.origin === window.location.origin) {
           window.parent.postMessage({ type: 'LAUNCH_READY_BOOKING_SUCCESS' }, window.location.origin)
@@ -35,14 +32,10 @@ export default function ThankYouPage({ inModal = false }) {
         content_category: 'booking',
       })
     }
-  }, [inModal])
+  }, [])
 
   return (
-    <main
-      className={`thank-you-page relative flex w-full flex-col items-center justify-center overflow-hidden bg-white px-6 text-center select-none ${
-        inModal ? 'h-full min-h-full py-10' : 'min-h-dvh py-16'
-      }`}
-    >
+    <main className="thank-you-page relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-white px-6 py-16 text-center select-none">
       {/* Subtle center-faded grid lines */}
       <div className="thank-you-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 

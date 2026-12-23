@@ -1,3 +1,5 @@
+import { trackPixel } from './metaPixel.js'
+
 /*
  * The calendar pop-up: every "Let's talk" / "Hire me" button opens it. One
  * <BookingModal /> (in App) shows whatever is set here.
@@ -22,6 +24,11 @@ export const getBooking = () => booking
 export const closeBooking = () => set(null)
 
 export function openBooking(e, url, title) {
+  trackPixel('Contact', {
+    content_name: title,
+    content_category: url === CONSULTATION_URL ? 'consultation' : 'hire',
+  })
+
   // Cmd/Ctrl/Shift/middle-click still open the calendar in a new tab.
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
   e.preventDefault()

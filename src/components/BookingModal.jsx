@@ -1,5 +1,31 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { closeBooking, getBooking, subscribe } from '../booking'
+import { trackCustomPixel } from '../metaPixel'
+import ThankYouPage from './ThankYouPage'
+
+const BOOKING_COMPLETE_EVENTS = new Set([
+  'msgsndr-booking-complete',
+  'booking-complete',
+  'booking_complete',
+  'appointment_booked',
+  'appointment-booked',
+])
+
+function isLeadConnectorBookingComplete(data) {
+  if (!data) return false
+  if (typeof data === 'string') {
+    const lower = data.toLowerCase()
+    return [...BOOKING_COMPLETE_EVENTS].some((evt) => lower.includes(evt))
+  }
+  if (Array.isArray(data)) {
+    return data.some((item) => typeof item === 'string' && BOOKING_COMPLETE_EVENTS.has(item.toLowerCase()))
+  }
+  if (typeof data === 'object') {
+    const candidate = data.type ?? data.event ?? data.action ?? data.message
+    return typeof candidate === 'string' && BOOKING_COMPLETE_EVENTS.has(candidate.toLowerCase())
+  }
+  return false
+}
 
 /*
  * Modal dialog displaying a LeadConnector booking widget inline on the page
@@ -37,7 +63,10 @@ function BookingFrame({ url, title }) {
 
 export default function BookingModal() {
   const booking = useSyncExternalStore(subscribe, getBooking)
+  const [completedUrl, setCompletedUrl] = useState(null)
   const dialogRef = useRef(null)
+  const completed = Boolean(booking && completedUrl === booking.url)
+
   useEffect(() => {
     const dialog = dialogRef?.current
     if (!dialog) return
@@ -48,10 +77,30 @@ export default function BookingModal() {
     }
   }, [booking])
 
+  useEffect(() => {
+    if (!booking) return
+    const handleMessage = (event) => {
+      if (event.origin === window.location.origin && event.data?.type === 'LAUNCH_READY_BOOKING_SUCCESS') {
+        setCompletedUrl(booking.url)
+        return
+      }
+      if (event.origin === 'https://api.leadconnectorhq.com' && isLeadConnectorBookingComplete(event.data)) {
+        setCompletedUrl(booking.url)
+      }
+    }
+    window.addEventListener('message', handleMessage)
+    return () => window.removeEventListener('message', handleMessage)
+  }, [booking])
+
+  const handleClose = () => {
+    setCompletedUrl(null)
+    closeBooking()
+  }
+
   return (
     <dialog
       ref={dialogRef}
-      onClose={closeBooking}
+      onClose={handleClose}
       aria-labelledby="booking-modal-title"
       className="case-dialog fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-transparent p-0 text-left backdrop:bg-[#222]/70 backdrop:backdrop-blur-[4px]"
     >
@@ -66,15 +115,20 @@ export default function BookingModal() {
             <div className="flex min-w-0 items-center gap-2.5">
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand-red" />
               <h3 id="booking-modal-title" className="truncate text-sm font-bold tracking-[-0.01em] text-[#171717] sm:text-base">
-                {booking?.title ?? 'Book a Call'}
+                {completed ? 'Booking Confirmed' : (booking?.title ?? 'Book a Call')}
               </h3>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              {booking?.url && (
+              {booking?.url && !completed && (
                 <a
                   href={booking.url}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() =>
+                    trackCustomPixel('BookingOpenNewTab', {
+                      content_name: booking.title,
+                    })
+                  }
                   className="text-xs font-medium text-[#666] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#171717]"
                 >
                   Open in new tab ↗
@@ -93,7 +147,14 @@ export default function BookingModal() {
             </div>
           </div>
 
-          {booking && <BookingFrame key={booking.url} url={booking.url} title={booking.title} />}
+          {booking &&
+            (completed ? (
+              <div className="relative flex-1 overflow-y-auto">
+                <ThankYouPage inModal />
+              </div>
+            ) : (
+              <BookingFrame key={booking.url} url={booking.url} title={booking.title} />
+            ))}
         </div>
       </div>
     </dialog>

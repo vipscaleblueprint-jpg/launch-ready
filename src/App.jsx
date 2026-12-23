@@ -1,10 +1,17 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import useMobile from './hooks/useMobile'
 import BookingModal from './components/BookingModal'
+import ThankYouPage from './components/ThankYouPage'
 
 // Each visitor downloads only the layout their screen uses.
 const DesktopApp = lazy(() => import('./DesktopApp'))
 const MobileApp = lazy(() => import('./mobile/MobileApp'))
+
+function isThankYouRoute() {
+  if (typeof window === 'undefined') return false
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase()
+  return path === '/thank-you' || new URLSearchParams(window.location.search).get('booked') === '1'
+}
 
 function App() {
   // The hero is a one-way intro: once the visitor moves on, there's no way back.
@@ -15,6 +22,10 @@ function App() {
   const [settled, setSettled] = useState(false)
   const pageRef = useRef(null)
   const mobile = useMobile()
+
+  if (isThankYouRoute()) {
+    return <ThankYouPage />
+  }
 
   const enterSite = () => {
     setActiveSection(1)

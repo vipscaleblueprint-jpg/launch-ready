@@ -12,7 +12,7 @@
  * Full addresses (canonical and share links, sitemap) use SITE.url from
  * src/seo/content.js; set SITE_URL to build for a different one.
  */
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { runnerImport } from 'vite'
 import { IMAGES, SITE } from '../src/seo/content.js'
@@ -315,6 +315,16 @@ export default function seo() {
             await writeFile(target, withMetadata(file, { title: image.alt, description: image.alt, creator: SITE.name }))
           }),
       )
+
+      // Emit a static `/thank-you/index.html` entry so direct redirects to
+      // `/thank-you` work on any static host without SPA rewrite rules.
+      const indexHtml = await readFile(path.join(options.dir, 'index.html'), 'utf8')
+      const thankYouHtml = indexHtml
+        .replace(/<title>.*?<\/title>/, '<title>Thank You! — Launch Ready!</title>')
+        .replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>')
+      const thankYouDir = path.join(options.dir, 'thank-you')
+      await mkdir(thankYouDir, { recursive: true })
+      await writeFile(path.join(thankYouDir, 'index.html'), thankYouHtml)
     },
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CASES, caseAt } from './caseStudies'
+import { trackPixel } from '../metaPixel'
 
 /*
  * The expanded case study: details on the left, a recording of the live page on
@@ -35,6 +36,14 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
     observer.observe(dialog, { attributeFilter: ['open'] })
     return () => observer.disconnect()
   }, [dialogRef])
+
+  useEffect(() => {
+    if (!open) return
+    trackPixel('ViewContent', {
+      content_name: `${study.client} — ${study.project}`,
+      content_category: 'case_study',
+    })
+  }, [open, study])
 
   return (
     <dialog

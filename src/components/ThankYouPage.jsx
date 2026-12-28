@@ -69,15 +69,15 @@ export default function ThankYouPage() {
             xoxo.jen
           </p>
         </div>
-
-        <a
-          href="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#e3293d] px-7 py-3.5 text-[15px] font-extrabold tracking-[-0.02em] text-white uppercase shadow-[0_8px_22px_rgba(0,0,0,0.18)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e3293d]"
-        >
-          <span aria-hidden="true">&larr;</span>
-          Back to home
-        </a>
       </div>
+
+      {/* A quiet way out, at the foot of the page, so it doesn't compete with the message */}
+      <a
+        href="/"
+        className="absolute inset-x-0 bottom-8 z-10 mx-auto w-fit px-4 py-2 text-[13px] tracking-[0.12em] text-[#222222]/55 transition-colors duration-200 hover:text-[#222222] focus-visible:text-[#222222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a5192a]"
+      >
+        <span aria-hidden="true">&lt; </span>go back
+      </a>
     </main>
   )
 }

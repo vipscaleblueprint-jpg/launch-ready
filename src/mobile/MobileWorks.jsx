@@ -265,13 +265,14 @@ export default function MobileWorks() {
   })
 
   return (
-    <div className="mobile-root relative z-30" style={{ marginTop: `calc(0px - ${MOBILE_PLATE_PIN} - ${EDGE})` }}>
+    <div className="mobile-root pointer-events-none relative z-30" style={{ marginTop: `calc(0px - ${MOBILE_PLATE_PIN} - ${EDGE})` }}>
+      {/* This spacer overlaps the pinned "plate" accordion above; it must not catch taps meant for it. */}
       <div aria-hidden="true" style={{ height: MOBILE_PLATE_PIN }} />
       <div id="work" />
       <section
         ref={setRefs}
         aria-labelledby="work-heading"
-        className="sticky isolate overflow-x-clip text-center text-[#222222]"
+        className="pointer-events-auto sticky isolate overflow-x-clip text-center text-[#222222]"
         style={{
           '--grid-u': m(1),
           bottom: `calc(${EDGE} - var(--height, 120dvh))`,

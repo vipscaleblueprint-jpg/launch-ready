@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { trackPixel } from '../metaPixel'
+import RibbonGradient from './RibbonGradient'
 
 /*
  * Post-booking Thank You page rendered at `/thank-you`.
@@ -35,43 +36,36 @@ export default function ThankYouPage() {
   }, [])
 
   return (
-    <main className="thank-you-page relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-white px-6 py-16 text-center select-none">
-      {/* Subtle center-faded grid lines */}
-      <div className="thank-you-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+    <main className="thank-you-page relative isolate flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden px-6 py-16 text-center text-[#222222] select-none">
+      {/* Same backdrop as Case Studies: drifting pink ribbons and the fading grid */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <RibbonGradient className="works-blobs thank-you-blobs" />
+        <div className="thank-you-grid" />
+      </div>
 
-      {/* Soft #b64e4d side shadows / edge glows */}
-      <div className="thank-you-glow pointer-events-none absolute inset-0" aria-hidden="true" />
-
-      <div
-        className="relative z-10 mx-auto flex w-full max-w-[820px] flex-col items-center"
-        style={{ '--ty-title': 'clamp(30px, 5.35vw, 82px)' }}
-      >
-        <div className="relative inline-block">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-col items-center">
+        <h1 className="works-title relative inline-block leading-[0.93] font-black tracking-[-0.07em] uppercase">
           <span
             aria-hidden="true"
-            className="font-smooth pointer-events-none absolute -top-[calc(var(--ty-title)*0.04)] left-0 z-0 origin-bottom-left -rotate-[10deg] whitespace-nowrap text-[length:calc(var(--ty-title)*0.72)] leading-none font-normal text-[#b64e4d]/75"
+            className="font-smooth absolute top-[0.4em] left-[-0.87em] -z-1 origin-left [transform:rotate(-13deg)_scaleX(0.72)] text-[length:var(--fs-accent)] leading-none font-normal tracking-normal whitespace-nowrap text-[#ca8c94] normal-case"
           >
             thank you!
           </span>
+          Thanks for
+          <br />
+          booking with me<span aria-hidden="true" className="dot-square text-brand-red-dark" />
+        </h1>
 
-          <h1 className="relative z-10 font-sans text-[length:var(--ty-title)] leading-[0.94] font-black tracking-[-0.06em] text-[#1a1a1a] uppercase">
-            <span className="block">THANKS FOR</span>
-            <span className="block">
-              BOOKING WITH ME<span className="text-[#b64e4d]">.</span>
-            </span>
-          </h1>
-        </div>
-
-        <p className="mt-5 max-w-[34em] font-sans text-[clamp(14px,1.38vw,21px)] leading-[1.42] font-normal tracking-[-0.015em] text-[#222222] select-text sm:mt-6">
-          I’m so excited for our interview and eager to meet you!
+        <p className="works-sub mt-[1.2em] max-w-[34em] leading-[1.12] tracking-[-0.04em] select-text">
+          I&rsquo;m so excited for our interview and eager to meet you!
           <br className="hidden sm:inline" />{' '}
-          I can’t wait to hear about your business and how
+          I can&rsquo;t wait to hear about your business and how
           <br className="hidden sm:inline" />{' '}
           I can help take some things off your plate.
         </p>
 
-        <div className="mt-1 flex w-full max-w-[600px] justify-end pr-[4%] sm:mt-2 sm:pr-[6%]">
-          <p className="font-smooth -rotate-[8deg] text-[length:calc(var(--ty-title)*0.62)] leading-none font-normal text-[#b64e4d]">
+        <div className="mt-2 flex w-full max-w-[600px] justify-end pr-[4%] sm:pr-[6%]">
+          <p className="font-smooth -rotate-[8deg] text-[length:var(--fs-accent)] leading-none font-normal text-[#ca8c94]">
             xoxo.jen
           </p>
         </div>

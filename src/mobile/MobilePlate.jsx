@@ -118,7 +118,17 @@ export default function MobilePlate() {
             </span>
             <span
               className="font-smooth block text-brand-red-dark"
-              style={{ fontSize: m(25), lineHeight: 0.96, marginTop: m(12), rotate: '-3deg', transformOrigin: 'left center' }}
+              style={{
+                fontSize: m(25),
+                lineHeight: 0.96,
+                rotate: '-3deg',
+                transformOrigin: 'left center',
+                // The script font's tall "f" loops and swashes overshoot the line box, and mobile
+                // browsers clip glyphs to the composited layer's box. Pad the box so nothing is
+                // cut, with equal negative margins so the layout doesn't move.
+                padding: `${m(14)} ${m(16)} ${m(10)} 0`,
+                margin: `${m(-2)} ${m(-16)} ${m(-10)} 0`,
+              }}
             >
               I&rsquo;m taking off
               <br />

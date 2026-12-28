@@ -82,8 +82,8 @@ export const IMAGES = {
   },
   cardWhy: {
     file: 'src/assets/cards section 3.5/pic2.webp',
-    name: 'jenesia-red-about-my-biggest-why-card',
-    alt: 'My Biggest Why card: a smiling woman in a red turtleneck, with the words “Mom first, dreamer always.”',
+    name: 'jenesia-red-about-ausome-parent-card',
+    alt: 'Ausome Parent card: a smiling woman in a red turtleneck, with the words “Mom first, dreamer always.”',
   },
   cardPets: {
     file: 'src/assets/cards section 3.5/pic3.webp',
@@ -102,8 +102,8 @@ export const IMAGES = {
   },
   backWhy: {
     file: 'src/assets/cards section 3.5/back-inspiration-card.webp',
-    name: 'jenesia-red-my-biggest-why-photo-collage',
-    alt: 'Family photo collage from the My Biggest Why card',
+    name: 'jenesia-red-ausome-parent-photo-collage',
+    alt: 'Family photo collage from the Ausome Parent card',
   },
   backPets: {
     file: 'src/assets/cards section 3.5/back-lexy-card.webp',

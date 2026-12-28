@@ -187,10 +187,10 @@ export default function FaqSection() {
                 ref={original ? questionsRef : undefined}
                 aria-hidden={!original || undefined}
                 className="flex flex-col items-center"
-                style={{ gap: u(18), paddingBottom: u(18) }}
+                style={{ gap: 0 }}
               >
                 {QUESTIONS.map((question, i) => (
-                  <li key={question} className="faq-item shrink-0" style={{ '--d': `${Math.min(i, 9) * 60}ms` }}>
+                  <li key={question} className="faq-item shrink-0" style={{ '--d': `${Math.min(i, 9) * 60}ms`, paddingBlock: u(9) }}>
                     <button
                       type="button"
                       className="faq-pill"

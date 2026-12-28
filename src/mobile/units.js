@@ -6,4 +6,6 @@
  */
 export const m = (n) => `calc(${n} * var(--m))`
 // Scroll travel (in `--m` units) that MobilePlate holds before unsticking.
-export const MOBILE_PLATE_PIN = m(440)
+// Split over its 4 steps, so it must be long enough that a normal flick can't
+// jump past one (440 left ~110 per step, which fast scrolls skipped).
+export const MOBILE_PLATE_PIN = m(1000)

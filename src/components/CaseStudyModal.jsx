@@ -57,9 +57,20 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
     >
       {/* A click outside the card closes it */}
       <div
-        className="relative flex min-h-full items-center justify-center px-[clamp(52px,8vw,136px)] pt-6 pb-20 max-[640px]:px-3 max-[640px]:pt-12 max-[640px]:pb-20"
-        onClick={(e) => e.target === e.currentTarget && dialogRef.current.close()}
+        className="relative flex min-h-full items-center justify-center px-[clamp(52px,8vw,136px)] pt-6 pb-20 max-[640px]:px-3 max-[640px]:pt-14 max-[640px]:pb-20"
+        onClick={(e) => e.target === e.currentTarget && dialogRef.current?.close()}
       >
+        <button
+          type="button"
+          onClick={() => dialogRef.current?.close()}
+          aria-label="Close case study"
+          className="fixed top-[max(10px,env(safe-area-inset-top))] right-3 z-20 hidden size-9 cursor-pointer place-items-center rounded-full bg-black/45 text-white shadow-[0_2px_8px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-[background-color,transform] duration-150 hover:bg-black/65 active:scale-90 focus-visible:outline-2 focus-visible:outline-white max-[640px]:grid"
+        >
+          <svg className="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+
         {/* Width also follows the screen's height, so it fits without scrolling */}
         <div className="case-card relative w-[min(1180px,100%,165dvh)] [--arrow-gap:clamp(0px,calc(12vw-100px),72px)]">
           <button type="button" className={`${ARROW} right-full mr-[var(--arrow-gap)] max-[640px]:top-auto max-[640px]:right-auto max-[640px]:bottom-[max(12px,env(safe-area-inset-bottom))] max-[640px]:left-[25%] max-[640px]:mr-0`} onClick={() => move(-1)} aria-label="Previous case study">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import useMobile from '../hooks/useMobile'
 import {
   TRACK_TITLE,
   getSnapshot,
@@ -99,6 +100,7 @@ function useSpin(ref, playing) {
 
 export default function MusicPlayer() {
   const { committed, playing } = useSyncExternalStore(subscribe, getSnapshot)
+  const mobile = useMobile()
   const [collapsed, setCollapsed] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -149,7 +151,14 @@ export default function MusicPlayer() {
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
       }}
-      className="mp-enter fixed bottom-4 left-4 z-50 max-sm:bottom-3 max-sm:left-3 max-sm:scale-[0.85] max-sm:origin-bottom-left"
+      className={
+        mobile
+          ? 'mp-enter fixed left-3 z-50 origin-top-left scale-[0.85] transition-[top] duration-300'
+          : 'mp-enter fixed bottom-4 left-4 z-50'
+      }
+      // Phones: top-left. The playing disc sticks out above the card, so the
+      // card sits lower while it plays, and moves up once it's paused or minimised.
+      style={mobile ? { top: playing && !minimised ? 12 + Math.round(DISC_R * 0.85) : 12 } : undefined}
     >
       <div
         className="mp-card mp-glass relative overflow-hidden"

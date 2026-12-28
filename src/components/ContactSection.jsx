@@ -98,7 +98,7 @@ export default function ContactSection() {
         </div>
       )}
       <img loading="lazy"
-        src="/hero-portrait-hover.webp"
+        src="/hero-portrait-contact.webp"
         alt={ALT.heroShades}
         className="contact-portrait"
         data-beating={animated || undefined}

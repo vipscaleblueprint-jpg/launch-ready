@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import { m } from './units'
 
@@ -32,6 +32,24 @@ export default function MobileBand() {
   }
   const running = inView && !paused
   const next = () => setIndex((i) => (i + 1) % STATEMENTS.length)
+  const prev = () => setIndex((i) => (i - 1 + STATEMENTS.length) % STATEMENTS.length)
+
+  // Swipe the card left/right to move on without waiting for the timer.
+  const start = useRef(null)
+  const onCardDown = (e) => {
+    start.current = { x: e.clientX, y: e.clientY }
+  }
+  const onCardUp = (e) => {
+    const from = start.current
+    start.current = null
+    if (!from) return
+    const dx = e.clientX - from.x
+    const dy = e.clientY - from.y
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0) next()
+      else prev()
+    }
+  }
 
   return (
     <section
@@ -69,9 +87,12 @@ export default function MobileBand() {
         onPointerCancel={() => setPaused(false)}
       >
         <div
-          className="band-box relative"
-          style={{ minHeight: m(116), borderRadius: m(14), ...delay(300) }}
+          className="band-box relative select-none"
+          style={{ minHeight: m(116), borderRadius: m(14), touchAction: 'pan-y', ...delay(300) }}
           aria-live="polite"
+          onPointerDown={onCardDown}
+          onPointerUp={onCardUp}
+          onPointerCancel={() => (start.current = null)}
         >
           {STATEMENTS.map((text, i) => (
             <p
@@ -101,7 +122,8 @@ export default function MobileBand() {
           ))}
         </div>
 
-        <div className="flex" style={{ marginTop: m(10), gap: m(6) }}>
+        {/* Each dash has a tall invisible touch area (the visible bar stays thin). */}
+        <div className="flex" style={{ marginTop: m(-1), gap: m(6) }}>
           {STATEMENTS.map((text, i) => (
             <button
               key={text}
@@ -109,22 +131,24 @@ export default function MobileBand() {
               aria-label={`Show statement ${i + 1}`}
               aria-current={i === index}
               onClick={() => setIndex(i)}
-              className="band-bar relative flex-1 cursor-pointer overflow-hidden rounded-full bg-[#808080]"
-              style={{ height: m(5), ...delay(700 + i * 80) }}
+              className="band-bar flex flex-1 cursor-pointer items-center"
+              style={{ height: m(24), ...delay(700 + i * 80) }}
             >
-              <span
-                key={i === index ? `active-${round}-${index}` : 'idle'}
-                className="absolute inset-0 origin-left bg-white"
-                style={
-                  i === index
-                    ? {
-                        animation: `band-progress ${SLIDE_MS}ms linear forwards`,
-                        animationPlayState: running ? 'running' : 'paused',
-                      }
-                    : { transform: `scaleX(${i < index ? 1 : 0})` }
-                }
-                onAnimationEnd={i === index ? next : undefined}
-              />
+              <span className="relative block w-full overflow-hidden rounded-full bg-[#808080]" style={{ height: m(5) }}>
+                <span
+                  key={i === index ? `active-${round}-${index}` : 'idle'}
+                  className="absolute inset-0 origin-left bg-white"
+                  style={
+                    i === index
+                      ? {
+                          animation: `band-progress ${SLIDE_MS}ms linear forwards`,
+                          animationPlayState: running ? 'running' : 'paused',
+                        }
+                      : { transform: `scaleX(${i < index ? 1 : 0})` }
+                  }
+                  onAnimationEnd={i === index ? next : undefined}
+                />
+              </span>
             </button>
           ))}
         </div>

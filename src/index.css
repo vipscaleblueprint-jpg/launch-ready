@@ -791,6 +791,23 @@
 .plate-item[data-open] .plate-gap {
   height: calc(30 * var(--u));
 }
+/* Items that aren't open are blurred and dimmed (phones do the same in
+   mobile.css), so the open one stands out. */
+@media (min-width: 768px) and (min-aspect-ratio: 4/5) {
+  .plate-num,
+  .plate-title {
+    transition:
+      color 300ms ease-out,
+      transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 340ms ease,
+      opacity 340ms ease;
+  }
+  .plate-item:not([data-open]) .plate-num,
+  .plate-item:not([data-open]) .plate-title {
+    filter: blur(calc(2.4 * var(--u)));
+    opacity: 0.56;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .plate-mark,
   .plate-body,
@@ -2457,13 +2474,17 @@
 }
 .faq-list {
   width: 100%;
-  /* Just wider than the widest question, so only the questions themselves
-     scroll the list (the empty sides scroll the page). */
   max-width: calc(1000 * var(--u));
   overflow-anchor: none;
   overscroll-behavior-y: contain;
+  /* The list box itself ignores the pointer, so wheel and touch over its empty
+     sides and corners fall through to the page. Only the questions (below)
+     catch the pointer, and they still scroll this list: scrolling goes to the
+     nearest scrollable ancestor of whatever is under the pointer. */
+  pointer-events: none;
 }
 .faq-item {
+  pointer-events: auto;
   opacity: 0;
   translate: 0 24px;
   transition: opacity 500ms ease var(--d), translate 600ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);
@@ -2599,21 +2620,23 @@
 
 }
 
-/* Post-booking Thank You page */
-.thank-you-grid {
-  background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.038) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.038) 1px, transparent 1px);
-  background-size: clamp(44px, 4.6vw, 76px) clamp(44px, 4.6vw, 76px);
-  background-position: center center;
-  mask-image: radial-gradient(ellipse 68% 78% at 50% 50%, #000 32%, transparent 96%);
-  -webkit-mask-image: radial-gradient(ellipse 68% 78% at 50% 50%, #000 32%, transparent 96%);
+/* Post-booking Thank You page: the Case Studies backdrop (ribbons + grid) */
+.thank-you-page {
+  --grid-u: calc(100vw / 1920);
+  background: var(--faq-testimonials-bg);
 }
-
-.thank-you-glow {
-  background:
-    radial-gradient(ellipse 26% 58% at 0% 8%, rgba(182, 78, 77, 0.44) 0%, rgba(182, 78, 77, 0.16) 44%, transparent 78%),
-    radial-gradient(ellipse 24% 52% at 0% 92%, rgba(182, 78, 77, 0.34) 0%, rgba(182, 78, 77, 0.12) 45%, transparent 78%),
-    radial-gradient(ellipse 24% 52% at 100% 8%, rgba(182, 78, 77, 0.30) 0%, rgba(182, 78, 77, 0.10) 45%, transparent 78%),
-    radial-gradient(ellipse 26% 58% at 100% 92%, rgba(182, 78, 77, 0.38) 0%, rgba(182, 78, 77, 0.14) 44%, transparent 78%);
+.thank-you-blobs {
+  /* Case Studies fades its ribbons at the section's top and bottom; here they run the full height */
+  mask-image: none;
+}
+.thank-you-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgb(34 34 34 / 7%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(34 34 34 / 7%) 1px, transparent 1px);
+  background-size: max(24px, calc(64 * var(--grid-u))) max(24px, calc(64 * var(--grid-u)));
+  background-position: center center;
+  mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, #000 30%, transparent 92%);
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, #000 30%, transparent 92%);
 }

@@ -28,7 +28,7 @@ import { ALT } from '../seo/content'
 const RED = '#d72638'
 
 const MOTHERHOOD_STORY =
-  "One of my biggest roles and greatest blessings is being a mom to my amazing son, JM, who is autistic. He inspires me to keep growing, work harder, and build a future filled with more opportunities for us. He's a big part of why I show up, keep pushing, and give my best every day."
+  "One of my biggest roles and greatest blessings is being a mom to my amazing son, CJ, who is autistic. He inspires me to keep growing, work harder, and build a future filled with more opportunities for us. He's a big part of why I show up, keep pushing, and give my best every day."
 
 const PERSONAL_CARDS = [
   {
@@ -45,7 +45,7 @@ const PERSONAL_CARDS = [
     image: biggestWhy,
     size: [945, 1124],
     face: [97, 173],
-    title: 'My Biggest Why', alt: ALT.cardWhy,
+    title: 'Ausome Parent', alt: ALT.cardWhy,
     story: MOTHERHOOD_STORY,
     back: whyBack,
     pos: { left: 14, topPct: '27%', width: 106, rotate: -8, front: false },
@@ -152,9 +152,13 @@ function IntroScene() {
           aria-hidden="true"
           className="font-smooth pointer-events-none absolute select-none"
           style={{
-            left: m(14),
-            top: m(76),
-            padding: `${m(8)} ${m(12)}`,
+            // Generous padding: the gradient is clipped to the text, and only
+            // paints inside this box, so the script's long swashes (the "C" of
+            // "Creatives") would be cut off at a tight edge. Position is offset
+            // by the extra padding so the words don't move.
+            left: m(-4),
+            top: m(58),
+            padding: `${m(26)} ${m(30)}`,
             lineHeight: 0.98,
             rotate: '-10deg',
             backgroundImage: `linear-gradient(90deg, ${RED}, #f0506a)`,
@@ -500,176 +504,176 @@ function KnowAndHonest() {
       <div ref={wrapRef} className="relative" style={{ height: `calc(100dvh + ${m(420)})` }}>
         <div ref={stageRef} className="m-honest-stage sticky top-0 h-dvh overflow-x-clip">
           <div ref={cameraRef} className="m-camera absolute inset-0">
-          {/* Ambient plum/rose glow behind the shrinking panel */}
-          <div
-            ref={glowRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              opacity: 0,
-              backgroundImage:
-                'radial-gradient(ellipse 90% 280px at 77% 28%, #88445b, transparent 100%), radial-gradient(ellipse 110% 280px at 23% 24%, #9b5051, transparent 100%)',
-              maskImage: 'linear-gradient(to bottom, transparent 0%, #000 18%, #000 84%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 18%, #000 84%, transparent 100%)',
-            }}
-          />
-
-          {/* "Let's be honest..." heading above the shrunk card */}
-          <h2
-            ref={honestHeadRef}
-            className="font-bestie pointer-events-none absolute inset-x-0 z-20 text-center leading-none font-normal text-white"
-            style={{ letterSpacing: '-0.01em', opacity: 0 }}
-          >
-            Let&rsquo;s be honest...
-          </h2>
-
-          {/* Shrinking box: panelRef turns white and shrinks while portraitKnowMe stays inside it */}
-          <div
-            ref={boxRef}
-            className="m-know-box pointer-events-none absolute z-10 overflow-hidden"
-            style={{ left: 0, right: 0, top: 0, bottom: 0 }}
-          >
-            <div ref={panelRef} className="intro-panel absolute inset-x-0 bottom-0 top-0" />
-            <img loading="lazy" decoding="async"
-              ref={portraitRef}
-              src={portraitKnowMe}
-              alt={ALT.wink}
-              className="m-know-portrait absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+            {/* Ambient plum/rose glow behind the shrinking panel */}
+            <div
+              ref={glowRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                opacity: 0,
+                backgroundImage:
+                  'radial-gradient(ellipse 90% 280px at 77% 28%, #88445b, transparent 100%), radial-gradient(ellipse 110% 280px at 23% 24%, #9b5051, transparent 100%)',
+                maskImage: 'linear-gradient(to bottom, transparent 0%, #000 18%, #000 84%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 18%, #000 84%, transparent 100%)',
+              }}
             />
-          </div>
 
-          {/* Crisp opaque card photo (white card + rising head baked in), shown at hand-over */}
-          <img loading="lazy" decoding="async"
-            ref={cardPhotoRef}
-            src={portraitCard}
-            alt={ALT.chair}
-            className="pointer-events-none absolute z-10 max-w-none select-none"
-            style={{ opacity: 0 }}
-          />
-
-          {/* Staggered quotes retaining desktop line breaks & positions */}
-          <blockquote
-            ref={honestQuote1Ref}
-            className="font-poppins pointer-events-none absolute z-20 text-center whitespace-nowrap text-white"
-            style={{
-              lineHeight: 1.15,
-              letterSpacing: '-0.03em',
-              textShadow: '0 2px 10px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.85)',
-              opacity: 0,
-            }}
-          >
-            &ldquo;You have the idea. You&rsquo;ve put in
-            <br />
-            the work to create your offer. But
-            <br />
-            turning everything into
-            <br />
-            something you&rsquo;re actually ready
-            <br />
-            to launch? That&rsquo;s where things
-            <br />
-            get overwhelming.&rdquo;
-          </blockquote>
-
-          <blockquote
-            ref={honestQuote2Ref}
-            className="font-poppins pointer-events-none absolute z-20 text-center whitespace-nowrap text-white"
-            style={{ lineHeight: 1.16, letterSpacing: '-0.03em', opacity: 0 }}
-          >
-            &ldquo;You have a million things to figure out,
-            <br />
-            decisions to make, and details to pull
-            <br />
-            together. And somewhere in between,
-            <br />
-            you&rsquo;re expected to write, design, and build
-            <br />
-            a sales page, too.&rdquo;
-          </blockquote>
-
-          <blockquote
-            ref={honestQuote3Ref}
-            className="font-poppins pointer-events-none absolute inset-x-0 z-20 text-center whitespace-nowrap text-white"
-            style={{ lineHeight: 1.18, letterSpacing: '-0.03em', opacity: 0 }}
-          >
-            &ldquo;You don&rsquo;t have to do
-            <br />
-            it all yourself.
-            <br />
-            <br />
-            That&rsquo;s what Launch Ready
-            <br />
-            and Me is here for.&rdquo;
-          </blockquote>
-
-          <span
-            ref={honestSignRef}
-            className="font-smooth pointer-events-none absolute z-20 leading-none whitespace-nowrap text-brand-red"
-            style={{ opacity: 0 }}
-          >
-            xoxo,jen
-          </span>
-
-          {/* "Know me Personally..." heading + 4 cards layered around the original portrait */}
-          <div
-            ref={knowLayerRef}
-            className="absolute inset-0 z-20 overflow-hidden"
-          >
-            <div aria-hidden="true" className="m-know-tint pointer-events-none absolute inset-0" />
-            <Reveal
-              rise
-              className="m-know-heading relative z-30"
-              style={{ marginTop: `clamp(${m(62)}, 8.2dvh, ${m(76)})`, paddingLeft: m(22) }}
+            {/* "Let's be honest..." heading above the shrunk card */}
+            <h2
+              ref={honestHeadRef}
+              className="font-bestie pointer-events-none absolute inset-x-0 z-20 text-center leading-none font-normal text-white"
+              style={{ letterSpacing: '-0.01em', opacity: 0 }}
             >
-              <h2
-                className="font-bestie leading-none font-normal whitespace-nowrap"
-                style={{ color: '#b3182f', fontSize: m(32), rotate: '-3deg', transformOrigin: 'left center' }}
-              >
-                Know me Personally...
-              </h2>
-              <p className="font-bold text-[#202020]" style={{ marginTop: m(6), marginLeft: m(34), fontSize: m(12), rotate: '-1deg' }}>
-                Tap the cards
-              </p>
-            </Reveal>
+              Let&rsquo;s be honest...
+            </h2>
 
-            {/* 4 personal cards positioned around her just like desktop */}
-            {PERSONAL_CARDS.map((c, i) => {
-              const { left, right, topPct, width, rotate, front } = c.pos
-              return (
-                <div
-                  key={c.title}
-                  data-card
-                  data-focus={zoomed === c.title || undefined}
-                  className="absolute"
-                  style={{
-                    left: left != null ? m(left) : undefined,
-                    right: right != null ? m(right) : undefined,
-                    top: topPct,
-                    width: m(width),
-                    zIndex: zoomed === c.title ? 40 : front ? 30 : 15,
-                  }}
+            {/* Shrinking box: panelRef turns white and shrinks while portraitKnowMe stays inside it */}
+            <div
+              ref={boxRef}
+              className="m-know-box pointer-events-none absolute z-10 overflow-hidden"
+              style={{ left: 0, right: 0, top: 0, bottom: 0 }}
+            >
+              <div ref={panelRef} className="intro-panel absolute inset-x-0 bottom-0 top-0" />
+              <img loading="lazy" decoding="async"
+                ref={portraitRef}
+                src={portraitKnowMe}
+                alt={ALT.wink}
+                className="m-know-portrait absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+              />
+            </div>
+
+            {/* Crisp opaque card photo (white card + rising head baked in), shown at hand-over */}
+            <img loading="lazy" decoding="async"
+              ref={cardPhotoRef}
+              src={portraitCard}
+              alt={ALT.chair}
+              className="pointer-events-none absolute z-10 max-w-none select-none"
+              style={{ opacity: 0 }}
+            />
+
+            {/* Staggered quotes retaining desktop line breaks & positions */}
+            <blockquote
+              ref={honestQuote1Ref}
+              className="font-poppins pointer-events-none absolute z-20 text-center whitespace-nowrap text-white"
+              style={{
+                lineHeight: 1.15,
+                letterSpacing: '-0.03em',
+                textShadow: '0 2px 10px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.85)',
+                opacity: 0,
+              }}
+            >
+              &ldquo;You have the idea. You&rsquo;ve put in
+              <br />
+              the work to create your offer. But
+              <br />
+              turning everything into
+              <br />
+              something you&rsquo;re actually ready
+              <br />
+              to launch? That&rsquo;s where things
+              <br />
+              get overwhelming.&rdquo;
+            </blockquote>
+
+            <blockquote
+              ref={honestQuote2Ref}
+              className="font-poppins pointer-events-none absolute z-20 text-center whitespace-nowrap text-white"
+              style={{ lineHeight: 1.16, letterSpacing: '-0.03em', opacity: 0 }}
+            >
+              &ldquo;You have a million things to figure out,
+              <br />
+              decisions to make, and details to pull
+              <br />
+              together. And somewhere in between,
+              <br />
+              you&rsquo;re expected to write, design, and build
+              <br />
+              a sales page, too.&rdquo;
+            </blockquote>
+
+            <blockquote
+              ref={honestQuote3Ref}
+              className="font-poppins pointer-events-none absolute inset-x-0 z-20 text-center whitespace-nowrap text-white"
+              style={{ lineHeight: 1.18, letterSpacing: '-0.03em', opacity: 0 }}
+            >
+              &ldquo;You don&rsquo;t have to do
+              <br />
+              it all yourself.
+              <br />
+              <br />
+              That&rsquo;s what Launch Ready
+              <br />
+              and Me is here for.&rdquo;
+            </blockquote>
+
+            <span
+              ref={honestSignRef}
+              className="font-smooth pointer-events-none absolute z-20 leading-none whitespace-nowrap text-brand-red"
+              style={{ opacity: 0 }}
+            >
+              xoxo,jen
+            </span>
+
+            {/* "Know me Personally..." heading + 4 cards layered around the original portrait */}
+            <div
+              ref={knowLayerRef}
+              className="absolute inset-0 z-20 overflow-hidden"
+            >
+              <div aria-hidden="true" className="m-know-tint pointer-events-none absolute inset-0" />
+              <Reveal
+                rise
+                className="m-know-heading relative z-30"
+                style={{ marginTop: `clamp(${m(62)}, 8.2dvh, ${m(76)})`, paddingLeft: m(22) }}
+              >
+                <h2
+                  className="font-bestie leading-none font-normal whitespace-nowrap"
+                  style={{ color: '#b3182f', fontSize: m(32), rotate: '-3deg', transformOrigin: 'left center' }}
                 >
-                  <Reveal rise delay={i * 75}>
-                    <button
-                      type="button"
-                      aria-label={`${c.title}: tap to read the story`}
-                      aria-pressed={zoomed === c.title}
-                      onClick={(e) => openCard(c.title, e.currentTarget)}
-                      className="m-card block w-full cursor-pointer"
-                      style={{ '--spin': `${rotate}deg` }}
-                    >
-                      <span
-                        className="m-card-face block"
-                        style={{ transformOrigin: faceCentre(c, ...c.size).map((v) => `${v * 100}%`).join(' ') }}
+                  Know me Personally...
+                </h2>
+                <p className="font-bold text-[#202020]" style={{ marginTop: m(6), marginLeft: m(34), fontSize: m(12), rotate: '-1deg' }}>
+                  Tap the cards
+                </p>
+              </Reveal>
+
+              {/* 4 personal cards positioned around her just like desktop */}
+              {PERSONAL_CARDS.map((c, i) => {
+                const { left, right, topPct, width, rotate, front } = c.pos
+                return (
+                  <div
+                    key={c.title}
+                    data-card
+                    data-focus={zoomed === c.title || undefined}
+                    className="absolute"
+                    style={{
+                      left: left != null ? m(left) : undefined,
+                      right: right != null ? m(right) : undefined,
+                      top: topPct,
+                      width: m(width),
+                      zIndex: zoomed === c.title ? 40 : front ? 30 : 15,
+                    }}
+                  >
+                    <Reveal rise delay={i * 75}>
+                      <button
+                        type="button"
+                        aria-label={`${c.title}: tap to read the story`}
+                        aria-pressed={zoomed === c.title}
+                        onClick={(e) => openCard(c.title, e.currentTarget)}
+                        className="m-card block w-full cursor-pointer"
+                        style={{ '--spin': `${rotate}deg` }}
                       >
-                        <img loading="lazy" decoding="async" src={c.image} alt={c.alt} draggable="false" className="block w-full select-none" />
-                      </span>
-                    </button>
-                  </Reveal>
-                </div>
-              )
-            })}
-          </div>
+                        <span
+                          className="m-card-face block"
+                          style={{ transformOrigin: faceCentre(c, ...c.size).map((v) => `${v * 100}%`).join(' ') }}
+                        >
+                          <img loading="lazy" decoding="async" src={c.image} alt={c.alt} draggable="false" className="block w-full select-none" />
+                        </span>
+                      </button>
+                    </Reveal>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
       </div>

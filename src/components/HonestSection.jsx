@@ -214,7 +214,7 @@ const KNOW_ME = { left: -528, top: -39, width: 5859 / 2, hem: 1038.5 }
 // if negative), `turn` swings a side away, `spin` rotates it flat, and `depth`
 // is its perspective distance (smaller = stronger). `front` puts it over her
 // instead of behind; `slide` is how far it comes out on hover.
-const MOTHERHOOD_STORY = "One of my biggest roles and greatest blessings is being a mom to my amazing son, JM, who is autistic. He inspires me to keep growing, work harder, and build a future filled with more opportunities for us. He's a big part of why I show up, keep pushing, and give my best every day."
+const MOTHERHOOD_STORY = "One of my biggest roles and greatest blessings is being a mom to my amazing son, CJ, who is autistic. He inspires me to keep growing, work harder, and build a future filled with more opportunities for us. He's a big part of why I show up, keep pushing, and give my best every day."
 
 const PERSONAL_CARDS = [
   {
@@ -226,7 +226,7 @@ const PERSONAL_CARDS = [
     x: 460, y: 797, width: 178, slide: -55, lean: 15, turn: 11, spin: -11, depth: 450,
   },
   {
-    image: biggestWhy, face: [97, 173], title: 'My Biggest Why', alt: ALT.cardWhy,
+    image: biggestWhy, face: [97, 173], title: 'Ausome Parent', alt: ALT.cardWhy,
     description: 'Mom first, dreamer always.',
     story: MOTHERHOOD_STORY,
     back: { src: whyBack, ratio: 1400 / 1313 },
@@ -842,19 +842,19 @@ export default function HonestSection() {
             <p className="know-story-back">click anywhere to go back &gt;</p>
           </div>
         ) : (
-        <div className="know-story" data-story={card.title}>
-          <header>
-            <span className="know-story-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d={card.icon} /></svg>
-            </span>
-            <div>
-              <h3>{card.detailTitle ?? card.title}</h3>
-              <p>{card.description}</p>
-            </div>
-          </header>
-          <p className="know-story-text">{card.story}</p>
-          <p className="know-story-back">click anywhere to go back &gt;</p>
-        </div>
+          <div className="know-story" data-story={card.title}>
+            <header>
+              <span className="know-story-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d={card.icon} /></svg>
+              </span>
+              <div>
+                <h3>{card.detailTitle ?? card.title}</h3>
+                <p>{card.description}</p>
+              </div>
+            </header>
+            <p className="know-story-text">{card.story}</p>
+            <p className="know-story-back">click anywhere to go back &gt;</p>
+          </div>
         )}
       </div>
     ))
@@ -909,19 +909,19 @@ export default function HonestSection() {
                 className={TILT_CLASS}
                 style={{ transformOrigin: tiltOrigin(CARD_LEFT.quad) }}
               >
-              <article
-                ref={leftCardRef}
-                className="absolute top-0 left-0 text-white"
-                style={{
-                  width: u(CARD_LEFT.w),
-                  height: u(CARD_LEFT.h),
-                  transformOrigin: '0 0',
-                  borderRadius: u(26),
-                  ...CARD_FACE,
-                }}
-              >
-                <CardText card={CARD_LEFT} />
-              </article>
+                <article
+                  ref={leftCardRef}
+                  className="absolute top-0 left-0 text-white"
+                  style={{
+                    width: u(CARD_LEFT.w),
+                    height: u(CARD_LEFT.h),
+                    transformOrigin: '0 0',
+                    borderRadius: u(26),
+                    ...CARD_FACE,
+                  }}
+                >
+                  <CardText card={CARD_LEFT} />
+                </article>
               </div>
             </div>
 
@@ -934,19 +934,19 @@ export default function HonestSection() {
                 className={TILT_CLASS}
                 style={{ transformOrigin: tiltOrigin(CARD_RIGHT.quad) }}
               >
-              <article
-                ref={rightCardRef}
-                className="absolute top-0 left-0 text-white"
-                style={{
-                  width: u(CARD_RIGHT.w),
-                  height: u(CARD_RIGHT.h),
-                  transformOrigin: '0 0',
-                  borderRadius: u(24),
-                  ...CARD_FACE,
-                }}
-              >
-                <CardText card={CARD_RIGHT} />
-              </article>
+                <article
+                  ref={rightCardRef}
+                  className="absolute top-0 left-0 text-white"
+                  style={{
+                    width: u(CARD_RIGHT.w),
+                    height: u(CARD_RIGHT.h),
+                    transformOrigin: '0 0',
+                    borderRadius: u(24),
+                    ...CARD_FACE,
+                  }}
+                >
+                  <CardText card={CARD_RIGHT} />
+                </article>
               </div>
             </div>
 
@@ -970,20 +970,20 @@ export default function HonestSection() {
             className="pointer-events-none absolute"
             style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
           >
-              <div className="know-slide absolute inset-0">
-                <div
-                  ref={(el) => (knowPieces.current[0] = el)}
-                  className="know-heading scene-enter"
-                  data-off=""
-                  style={{ '--delay': '0ms' }}
-                >
-                  <h2 className="font-bestie">Know me Personally...</h2>
-                  <p>Click the Cards</p>
-                </div>
+            <div className="know-slide absolute inset-0">
+              <div
+                ref={(el) => (knowPieces.current[0] = el)}
+                className="know-heading scene-enter"
+                data-off=""
+                style={{ '--delay': '0ms' }}
+              >
+                <h2 className="font-bestie">Know me Personally...</h2>
+                <p>Click the Cards</p>
               </div>
-              {personalCards(false)}
-              {SHOW_PHONE && (
-                <div className="know-slide absolute inset-0">
+            </div>
+            {personalCards(false)}
+            {SHOW_PHONE && (
+              <div className="know-slide absolute inset-0">
                 <div
                   ref={(el) => (knowPieces.current[1] = el)}
                   className="know-phone scene-enter"
@@ -1010,8 +1010,8 @@ export default function HonestSection() {
                   </button>
                   {phoneError && <span className="know-phone-error" role="status">Video unavailable</span>}
                 </div>
-                </div>
-              )}
+              </div>
+            )}
           </div>
 
           {/* The portrait: the Funnels pose, which changes to the Know-me one */}

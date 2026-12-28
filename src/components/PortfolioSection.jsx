@@ -252,19 +252,30 @@ export default function PortfolioSection({ active }) {
   }, [revealed])
 
   // Then it tilts toward the cursor anywhere in the section (like the hero).
+  // (Mouse moves arrive faster than the screen repaints: the pose is worked out
+  // once per frame, from the latest position.)
+  const tiltFrame = useRef(0)
   const handleTiltMove = (e) => {
-    const el = tiltRef.current
-    if (!el || !tiltReady.current) return
+    if (!tiltRef.current || !tiltReady.current) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - rect.left) / rect.width - 0.5
-    const y = (e.clientY - rect.top) / rect.height - 0.5
-    el.style.transform = tiltPose({
-      x: TILT_REST.x - y * TILT_RANGE.x,
-      y: TILT_REST.y + x * TILT_RANGE.y,
+    const { clientX, clientY, currentTarget } = e
+    cancelAnimationFrame(tiltFrame.current)
+    tiltFrame.current = requestAnimationFrame(() => {
+      tiltFrame.current = 0
+      const el = tiltRef.current
+      if (!el) return
+      const rect = currentTarget.getBoundingClientRect()
+      const x = (clientX - rect.left) / rect.width - 0.5
+      const y = (clientY - rect.top) / rect.height - 0.5
+      el.style.transform = tiltPose({
+        x: TILT_REST.x - y * TILT_RANGE.x,
+        y: TILT_REST.y + x * TILT_RANGE.y,
+      })
     })
   }
   const handleTiltLeave = () => {
+    cancelAnimationFrame(tiltFrame.current)
+    tiltFrame.current = 0
     if (tiltRef.current && tiltReady.current) {
       tiltRef.current.style.transform = tiltPose(TILT_REST)
     }

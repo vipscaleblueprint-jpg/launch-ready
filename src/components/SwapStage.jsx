@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { watchScroll } from '../hooks/nearScreen'
 
 /*
  * Two sections sharing one screen: `first` is held in view, then `second`
@@ -22,12 +23,13 @@ export default function SwapStage({ backdrop, first, second }) {
       setSwapped(-ref.current.getBoundingClientRect().top > (window.innerHeight * SWAP_AT) / 100)
     }
     update()
-    // capture: the page scrolls inside a panel, and scroll events don't bubble
-    document.addEventListener('scroll', update, { capture: true, passive: true })
-    window.addEventListener('resize', update)
+    // Only while it is on (or near) the screen (the page scrolls inside a
+    // panel; watchScroll listens in the capture phase for that).
+    media.addEventListener('change', update)
+    const stopWatching = watchScroll(ref.current, update)
     return () => {
-      document.removeEventListener('scroll', update, { capture: true })
-      window.removeEventListener('resize', update)
+      media.removeEventListener('change', update)
+      stopWatching()
     }
   }, [])
 

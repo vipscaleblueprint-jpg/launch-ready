@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { watchScroll } from './nearScreen'
 
 /*
  * Keeps two CSS variables on the element up to date as it scrolls off the top
@@ -24,14 +25,13 @@ export default function useParallax(ref) {
       if (!raf) raf = requestAnimationFrame(update)
     }
     update()
-    // Capture: scroll events don't bubble, and the page scrolls in its own div.
-    document.addEventListener('scroll', queue, { capture: true, passive: true })
-    window.addEventListener('resize', queue)
+    // Only while it is on (or near) the screen (the page scrolls in its own
+    // div, so watchScroll listens in the capture phase).
+    const stopWatching = watchScroll(el, queue)
     motion.addEventListener('change', queue)
     return () => {
       cancelAnimationFrame(raf)
-      document.removeEventListener('scroll', queue, { capture: true })
-      window.removeEventListener('resize', queue)
+      stopWatching()
       motion.removeEventListener('change', queue)
     }
   }, [ref])

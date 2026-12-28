@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef } from 'react'
 import GlossyRope from './GlossyRope'
 import photo from '../assets/picsection6.jpg'
+import { watchScroll } from '../hooks/nearScreen'
 
 const WIDTH = 1920
 const HEIGHT = 1080
@@ -139,13 +140,12 @@ export default function GuessSection() {
       frame = requestAnimationFrame(update)
     }
     update(performance.now())
-    window.addEventListener('scroll', schedule, { capture: true, passive: true })
-    window.addEventListener('resize', schedule)
+    // Only while it is on (or near) the screen
+    const stopWatching = watchScroll(wrap, schedule)
     motion.addEventListener('change', schedule)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule, { capture: true })
-      window.removeEventListener('resize', schedule)
+      stopWatching()
       motion.removeEventListener('change', schedule)
     }
   }, [])

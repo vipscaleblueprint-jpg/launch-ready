@@ -452,7 +452,7 @@ export default function WorksSection() {
                   Take a look at what they have to say.
                 </p>
                 <div className="testi-proof">
-                  <img src={proofRow} alt={ALT.creators} className="testi-proof-img" />
+                  <img src={proofRow} alt={ALT.creators} fetchPriority="low" className="testi-proof-img" />
                 </div>
               </header>
               <Testimonials shown={shown} />

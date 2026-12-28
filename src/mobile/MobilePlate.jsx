@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
+import { watchScroll } from '../hooks/nearScreen'
 import portrait from '../assets/picsection5.webp'
 import { m, MOBILE_PLATE_PIN } from './units'
 import { ALT } from '../seo/content'
@@ -64,12 +65,11 @@ export default function MobilePlate() {
     }
 
     update()
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    window.addEventListener('resize', onScroll)
+    // Only while it is on (or near) the screen
+    const stopWatching = watchScroll(wrap, onScroll)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll, { capture: true })
-      window.removeEventListener('resize', onScroll)
+      stopWatching()
     }
   }, [ref])
 

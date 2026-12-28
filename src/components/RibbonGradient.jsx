@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { observeNear } from '../hooks/nearScreen'
 
 /*
  * The pink ribbons behind Case Studies, and behind the FAQ and testimonials.
@@ -14,6 +15,18 @@ const smoothstep = (from, to, n) => {
 
 export default function RibbonGradient({ className }) {
   const ref = useRef(null)
+
+  // Off screen, the ribbons stop drifting (the CSS animation is paused) and
+  // stop following the cursor.
+  const onScreen = useRef(true)
+  useEffect(() => {
+    const el = ref.current
+    return observeNear(el, (near) => {
+      onScreen.current = near
+      if (near) delete el.dataset.idle
+      else el.dataset.idle = ''
+    }, 0.25)
+  }, [])
 
   useEffect(() => {
     const el = ref.current
@@ -54,7 +67,7 @@ export default function RibbonGradient({ className }) {
     }
 
     const wake = () => {
-      if (frame) return
+      if (frame || !onScreen.current) return
       last = performance.now()
       frame = requestAnimationFrame(tick)
     }

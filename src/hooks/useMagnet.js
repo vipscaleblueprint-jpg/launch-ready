@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { observeNear } from './nearScreen'
 
 /*
  * Magnet (after React Bits' "Magnet"): the element eases toward the cursor
@@ -21,6 +22,8 @@ function nearestMagnet(x, y) {
   let best = null
   let bestDist = Infinity
   for (const m of magnets) {
+    // Off screen (or hidden): nothing to measure
+    if (!m.visible) continue
     const r = m.restRect()
     const dx = Math.max(r.left - x, 0, x - r.right)
     const dy = Math.max(r.top - y, 0, y - r.bottom)
@@ -115,6 +118,7 @@ export default function useMagnet({
 
     const magnet = {
       options: { padding },
+      visible: true,
       // The element's box without the magnet's own offset.
       restRect() {
         const r = el.getBoundingClientRect()
@@ -126,6 +130,9 @@ export default function useMagnet({
         }
       },
       aim(e) {
+        // Already at rest and aimed home: nothing to do (this is called for
+        // every magnet on every mouse move, so don't wake the spring each time).
+        if (!e && !frame && target.x === 0 && target.y === 0 && target.s === 1) return
         if (e) {
           const r = this.restRect()
           const dx = e.clientX - (r.left + r.right) / 2
@@ -146,7 +153,10 @@ export default function useMagnet({
     }
 
     register(magnet)
+    // A magnet that is off screen is skipped by the mouse handler.
+    const stopObserving = observeNear(el, (near) => { magnet.visible = near }, 0)
     return () => {
+      stopObserving()
       unregister(magnet)
       cancelAnimationFrame(frame)
       el.style.transform = ''

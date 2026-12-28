@@ -22,6 +22,7 @@ import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateStrin
 import { PLATE_HEIGHT } from './plate'
 import { bookCall, HIRE_URL } from '../booking'
 import { ALT } from '../seo/content'
+import { watchScroll } from '../hooks/nearScreen'
 
 /*
  * "Know me Personally..." → "Let's be honest..."
@@ -779,14 +780,13 @@ export default function HonestSection() {
     }
 
     update()
-    // Scrolling happens inside the page panel, so listen in the capture phase.
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    window.addEventListener('resize', onScroll)
+    // Scrolling happens inside the page panel; only listen while the section is
+    // on (or near) the screen.
+    const stopWatching = watchScroll(container, onScroll)
     return () => {
       cancelAnimationFrame(frame)
       clearTimeout(quoteTimer)
-      window.removeEventListener('scroll', onScroll, { capture: true })
-      window.removeEventListener('resize', onScroll)
+      stopWatching()
     }
   }, [])
 

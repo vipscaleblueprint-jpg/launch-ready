@@ -95,18 +95,29 @@ export default function HeroSection({ onViewPortfolio }) {
   const [soundFlash, setSoundFlash] = useState(0)
 
   // The watermark tilts toward the cursor anywhere in the hero section.
+  // (Mouse moves arrive faster than the screen repaints: the pose is worked out
+  // once per frame, from the latest position.)
+  const tiltFrame = useRef(0)
   const handleTiltMove = (e) => {
-    const el = watermarkRef.current
-    if (!el) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - rect.left) / rect.width - 0.5
-    const y = (e.clientY - rect.top) / rect.height - 0.5
-    const rotateX = (-y * 16).toFixed(2)
-    const rotateY = (x * 16).toFixed(2)
-    el.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`
+    if (!watermarkRef.current) return
+    const { clientX, clientY, currentTarget } = e
+    cancelAnimationFrame(tiltFrame.current)
+    tiltFrame.current = requestAnimationFrame(() => {
+      tiltFrame.current = 0
+      const el = watermarkRef.current
+      if (!el) return
+      const rect = currentTarget.getBoundingClientRect()
+      const x = (clientX - rect.left) / rect.width - 0.5
+      const y = (clientY - rect.top) / rect.height - 0.5
+      const rotateX = (-y * 16).toFixed(2)
+      const rotateY = (x * 16).toFixed(2)
+      el.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`
+    })
   }
 
   const handleTiltLeave = () => {
+    cancelAnimationFrame(tiltFrame.current)
+    tiltFrame.current = 0
     const el = watermarkRef.current
     if (!el) return
     el.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'

@@ -11,6 +11,7 @@ import whyBack from '../assets/cards section 3.5/back-inspiration-card.webp'
 import cityBack from '../assets/cards section 3.5/back-city-of-love-card.webp'
 import petsBack from '../assets/cards section 3.5/back-lexy-card.webp'
 import useInView from '../hooks/useInView'
+import { watchScroll } from '../hooks/nearScreen'
 import { m } from './units'
 import { bookCall, HIRE_URL } from '../booking'
 import { ALT } from '../seo/content'
@@ -489,12 +490,11 @@ function KnowAndHonest() {
     }
 
     apply()
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    window.addEventListener('resize', onScroll)
+    // Only while it is on (or near) the screen
+    const stopWatching = watchScroll(wrap, onScroll)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll, { capture: true })
-      window.removeEventListener('resize', onScroll)
+      stopWatching()
     }
   }, [])
 

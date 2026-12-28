@@ -4,6 +4,7 @@ import pic2 from '../assets/pic2section7.webp'
 import pic3 from '../assets/pic3section7.webp'
 import pic4 from '../assets/pic4section7.webp'
 import useInView from '../hooks/useInView'
+import { watchScroll } from '../hooks/nearScreen'
 import { bookCall, HIRE_URL } from '../booking'
 
 /*
@@ -152,12 +153,11 @@ export default function StepsSection() {
       if (!frame) frame = requestAnimationFrame(tick)
     }
     onScroll()
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    window.addEventListener('resize', onScroll)
+    // Only while it is on (or near) the screen
+    const stopWatching = watchScroll(wrap, onScroll)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll, { capture: true })
-      window.removeEventListener('resize', onScroll)
+      stopWatching()
     }
   }, [])
 
@@ -233,6 +233,7 @@ export default function StepsSection() {
               />
               <img
                 src={step.photo}
+                fetchPriority="low"
                 decoding="sync"
                 alt={step.alt}
                 className="absolute max-w-none select-none"

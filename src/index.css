@@ -2436,6 +2436,11 @@
   .works-blobs::before,
   .works-blobs::after { animation: none; }
 }
+/* Off screen (RibbonGradient.jsx sets data-idle): stop drifting */
+.faq-gradient[data-idle]::before,
+.faq-gradient[data-idle]::after,
+.works-blobs[data-idle]::before,
+.works-blobs[data-idle]::after { animation-play-state: paused; }
 .faq {
   --faq-ink: #222222;
   --u: calc(0.8 * 100cqw / 1920);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import useMobile from '../hooks/useMobile'
+import useMobile, { MOBILE_QUERY } from '../hooks/useMobile'
 import {
   TRACK_TITLE,
   getSnapshot,
@@ -101,7 +101,8 @@ function useSpin(ref, playing) {
 export default function MusicPlayer() {
   const { committed, playing } = useSyncExternalStore(subscribe, getSnapshot)
   const mobile = useMobile()
-  const [collapsed, setCollapsed] = useState(false)
+  // Phones start as the small disc in the top corner, so it stays clear of the page; a tap opens the card.
+  const [collapsed, setCollapsed] = useState(() => matchMedia(MOBILE_QUERY).matches)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const expanded = hovered || focused
@@ -143,7 +144,9 @@ export default function MusicPlayer() {
     <div
       role="region"
       aria-label="Music player"
-      onMouseEnter={() => setHovered(true)}
+      // Phones: a tap fires a sticky "hover", which would pop the card open on top of the
+      // page; there the small disc opens only from its own expand button.
+      onMouseEnter={() => !mobile && setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={(event) => {
         if (event.target.matches(':focus-visible')) setFocused(true)
@@ -156,9 +159,9 @@ export default function MusicPlayer() {
           ? 'mp-enter fixed left-3 z-50 origin-top-left scale-[0.85] transition-[top] duration-300'
           : 'mp-enter fixed bottom-4 left-4 z-50'
       }
-      // Phones: top-left. The playing disc sticks out above the card, so the
-      // card sits lower while it plays, and moves up once it's paused or minimised.
-      style={mobile ? { top: playing && !minimised ? 12 + Math.round(DISC_R * 0.85) : 12 } : undefined}
+      // Phones: top-left, in line with the "Let's talk" button. The card clips the disc, so
+      // nothing sticks out above it and it can sit right at the top.
+      style={mobile ? { top: 8 } : undefined}
     >
       <div
         className="mp-card mp-glass relative overflow-hidden"

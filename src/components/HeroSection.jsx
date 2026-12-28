@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { commitSilently, getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
+import { getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
 import useMagnet from '../hooks/useMagnet'
 import BurningText from './BurningText'
 import FireCanvas from './FireCanvas'
@@ -86,8 +86,8 @@ export default function HeroSection({ onViewPortfolio }) {
 
 
   const handleViewPortfolio = () => {
-    if (soundOn) keepPlaying()
-    else commitSilently()
+    // The click always starts the music, whether or not the vinyl toggle is on.
+    keepPlaying()
     onViewPortfolio()
   }
   const watermarkRef = useRef(null)

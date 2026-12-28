@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { commitSilently, getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
+import { getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
 import BurningText from '../components/BurningText'
 import FireCanvas from '../components/FireCanvas'
 import VinylToggle from './VinylToggle'
@@ -66,8 +66,8 @@ export default function MobileHero({ onViewPortfolio }) {
   const soundLocked = useSyncExternalStore(subscribe, getSnapshot).locked
 
   const handleViewPortfolio = () => {
-    if (soundOn) keepPlaying()
-    else commitSilently()
+    // The click always starts the music, whether or not the vinyl toggle is on.
+    keepPlaying()
     onViewPortfolio()
   }
 

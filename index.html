@@ -14,6 +14,9 @@
     />
     <!-- Meta Pixel Code -->
     <script>
+      // The calendar loads /thank-you inside its pop-up before the page itself moves there.
+      // Skip the pixel in that frame, or the booking would count twice (once per load).
+      if (!(window.self !== window.top && /^\/thank-you\/?$/i.test(location.pathname))) {
       !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
       n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -24,6 +27,7 @@
       'https://connect.facebook.net/en_US/fbevents.js');
       fbq('init', '1403875854938934');
       fbq('track', 'PageView');
+      }
     </script>
     <!-- End Meta Pixel Code -->
   </head>

@@ -297,3 +297,9 @@
   .contact-section .contact-glow,
   .contact-section .contact-sparks { left: 0; width: 100%; height: 48%; }
 }
+
+/* Long FAQ answers: scroll inside the card instead of running off a short phone screen */
+.mobile-root .faq-card {
+  max-height: 100%;
+  overflow-y: auto;
+}

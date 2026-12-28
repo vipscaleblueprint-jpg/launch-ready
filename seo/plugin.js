@@ -42,11 +42,12 @@ function assetFileNames(info) {
 // The same data the page renders (asset imports come back as "/src/assets/…")
 async function pageData(root) {
   const load = async (file) => (await runnerImport(path.join(root, file), { root, configFile: false, logLevel: 'error' })).module
-  const [{ CASES }, { TESTIMONIALS }] = await Promise.all([
+  const [{ CASES }, { TESTIMONIALS }, { FAQS }] = await Promise.all([
     load('src/components/caseStudies.js'),
     load('src/components/testimonialData.js'),
+    load('src/components/faqData.js'),
   ])
-  return { CASES, TESTIMONIALS }
+  return { CASES, TESTIMONIALS, FAQS }
 }
 
 const sourceOf = (url) => decodeURI(url).replace(/^\//, '')
@@ -55,7 +56,7 @@ const caseAlt = (study) => `Screenshot of the case study “${caseName(study)}�
 const results = (study) => (study.badges ?? []).map((b) => [b.text, b.subtext].filter(Boolean).join(' '))
 
 // Everything that gets described, with the address each picture has in this build
-function describe({ CASES, TESTIMONIALS }, urlFor) {
+function describe({ CASES, TESTIMONIALS, FAQS }, urlFor) {
   const photos = Object.entries(IMAGES).map(([key, image]) => ({ key, url: urlFor(image.file), alt: image.alt }))
   const cases = CASES.map((study) => ({
     ...study,
@@ -67,12 +68,12 @@ function describe({ CASES, TESTIMONIALS }, urlFor) {
     ...t,
     picture: { url: urlFor(sourceOf(t.avatar)), alt: `${t.name}, ${t.role}` },
   }))
-  return { photos, cases, testimonials }
+  return { photos, cases, testimonials, faqs: FAQS }
 }
 
 const PORTRAITS = ['hero', 'heroShades', 'seated', 'thoughtful', 'wink', 'chair', 'telephone']
 
-function structuredData({ photos, cases }) {
+function structuredData({ photos, cases, faqs }) {
   const id = (name) => `${SITE_URL}/#${name}`
   const portraits = photos.filter((p) => PORTRAITS.includes(p.key))
   return {
@@ -111,6 +112,18 @@ function structuredData({ photos, cases }) {
         representativeOfPage: p.key === 'hero',
       })),
       {
+        '@type': 'FAQPage',
+        '@id': id('faq'),
+        url: absolute('/'),
+        isPartOf: { '@id': id('website') },
+        about: { '@id': id('person') },
+        mainEntity: faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.q,
+          acceptedAnswer: { '@type': 'Answer', text: faq.a.replaceAll('\n\n', ' ') },
+        })),
+      },
+      {
         '@type': 'ItemList',
         '@id': id('case-studies'),
         name: `${SITE.name} case studies`,
@@ -131,7 +144,7 @@ function structuredData({ photos, cases }) {
 }
 
 // The content as plain HTML. React replaces it as soon as the page runs.
-function staticCopy({ photos, cases, testimonials }) {
+function staticCopy({ photos, cases, testimonials, faqs }) {
   const figure = ({ url, alt }) =>
     `<figure><img src="${html(url)}" alt="${html(alt)}" loading="lazy" decoding="async"><figcaption>${html(alt)}</figcaption></figure>`
   return [
@@ -158,12 +171,14 @@ function staticCopy({ photos, cases, testimonials }) {
       (t) =>
         `<figure><blockquote>${html(t.quote)}</blockquote><img src="${html(t.picture.url)}" alt="${html(t.picture.alt)}" loading="lazy" decoding="async"><figcaption>${html(t.name)}, ${html(t.role)}</figcaption></figure>`,
     ),
+    '<h2>Frequently asked questions</h2>',
+    ...faqs.map((f) => `<h3>${html(f.q)}</h3>${f.a.split('\n\n').map((para) => `<p>${html(para)}</p>`).join('')}`),
     `<h2>Book a call</h2><p><a href="${HIRE_URL}">Hire ${html(SITE.name)}: book a call</a></p><p><a href="${CONSULTATION_URL}">Book a 1:1 consultation</a></p>`,
     '</main>',
   ].join('\n')
 }
 
-function llmsText({ photos, cases, testimonials }) {
+function llmsText({ photos, cases, testimonials, faqs }) {
   return [
     `# ${SITE.name}`,
     '',
@@ -180,6 +195,8 @@ function llmsText({ photos, cases, testimonials }) {
     '## Testimonials',
     ...testimonials.map((t) => `- ${t.name} (${t.role}): “${t.quote}”`),
     '',
+    '## Frequently asked questions',
+    ...faqs.flatMap((f) => [`### ${f.q}`, f.a.replaceAll('\n\n', ' '), '']),
     '## Photos',
     ...photos.map((p) => `- [${p.alt}](${absolute(p.url)})`),
     '',

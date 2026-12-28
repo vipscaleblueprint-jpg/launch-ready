@@ -3,6 +3,7 @@ import useInView from '../hooks/useInView'
 import useMagnet from '../hooks/useMagnet'
 import { MOBILE_QUERY } from '../hooks/useMobile'
 import { bookCall, HIRE_URL } from '../booking'
+import { FAQS } from './faqData'
 
 /*
  * FAQ: a column of question pills that fades away at the top and bottom and
@@ -15,23 +16,7 @@ import { bookCall, HIRE_URL } from '../booking'
  */
 const u = (n) => `calc(${n} * var(--u))`
 
-// TODO(copy): placeholders only. Replace with the real questions and answers.
-const QUESTIONS = [
-  'What services do you offer?',
-  'What platforms do you work with?',
-  'Do you currently have room for new projects?',
-  'When can you start?',
-  'How much does a project cost?',
-  'Are you open to working with agencies?',
-  'How do you handle client requests and manage your work?',
-  'What happens when you’re busy or unavailable?',
-  'Which communication tools do you use?',
-  'How do I send tasks to you?',
-  'How long have you been building funnels?',
-  'How far ahead should I prepare before launching?',
-  'How long does it take to see results?',
-  'Do you offer revisions?',
-]
+const QUESTIONS = FAQS.map((faq) => faq.q)
 // The featured question: centred in the list and highlighted there until
 // the visitor hovers or picks another.
 const FEATURED = QUESTIONS.indexOf('When can you start?')
@@ -51,7 +36,7 @@ function HireCta() {
       rel="noreferrer"
       className="faq-cta cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
       style={{
-        marginTop: u(35),
+        marginTop: u(60),
         padding: '0 1.2em',
         height: '2.6em',
         borderRadius: u(10),
@@ -141,6 +126,21 @@ export default function FaqSection() {
     if (open !== null) backRef.current?.focus({ preventScroll: true })
   }, [open])
 
+  // On phones the answer fills the screen, so freeze the page behind it: scrolling
+  // would slide the next section in under the answer. (scrollIntoView above still
+  // works on a frozen scroller.)
+  useEffect(() => {
+    if (open === null || !window.matchMedia(MOBILE_QUERY).matches) return
+    let scroller = sectionRef.current?.parentElement
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
+    if (!scroller) return
+    const previous = scroller.style.overflowY
+    scroller.style.overflowY = 'hidden'
+    return () => {
+      scroller.style.overflowY = previous
+    }
+  }, [open, sectionRef])
+
   return (
     <section
       ref={sectionRef}
@@ -216,11 +216,16 @@ export default function FaqSection() {
           className="faq-answer absolute inset-0 flex cursor-pointer flex-col items-center justify-center"
           onClick={close}
         >
-          <div className="faq-card text-center" style={{ width: u(770), maxWidth: '100%', padding: `${u(17)} ${u(56)}` }}>
-            <h3 className="font-bold" style={{ fontSize: 'var(--fs-h3)', lineHeight: 1.3 }}>{QUESTIONS[open]}</h3>
-            <p style={{ marginTop: u(18), fontSize: 'var(--fs-body)', lineHeight: 1.55 }}>
-              Placeholder answer: write the real reply to this question here, in two or three short sentences.
-            </p>
+          <div className="faq-card text-center" style={{ width: u(1080), maxWidth: '100%', padding: `${u(17)} ${u(56)}` }}>
+            <h3 className="font-bold" style={{ fontSize: 'var(--fs-h3)', lineHeight: 1.25, textWrap: 'balance' }}>{QUESTIONS[open]}</h3>
+            {FAQS[open].a.split('\n\n').map((paragraph, i) => (
+              <p
+                key={paragraph}
+                style={{ marginTop: i === 0 ? u(34) : u(26), fontSize: 'var(--fs-body)', lineHeight: 1.6, textWrap: 'pretty' }}
+              >
+                {paragraph}
+              </p>
+            ))}
             <HireCta />
           </div>
           <button

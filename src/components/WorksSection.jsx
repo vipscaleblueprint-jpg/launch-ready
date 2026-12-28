@@ -312,7 +312,9 @@ export default function WorksSection() {
       <div style={{ marginTop: `calc(0px - ${PLATE_PIN_WIDTH} - ${EDGE})` }}>
       <div aria-hidden="true" style={{ height: PLATE_PIN_WIDTH }} />
       {/* Links land here: the section itself may be held away from its place */}
-      <div id="work" />
+      {/* Offset by the slant: the section is held with its slant above the
+          screen, so landing here shows it filling the screen exactly. */}
+      <div id="work" style={{ position: 'relative', top: SLANT }} />
       <section
         ref={setRefs}
         onFocus={revealFocused}

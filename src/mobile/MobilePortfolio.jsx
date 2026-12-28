@@ -37,6 +37,41 @@ const RED = '#e3293d'
 
 const TIGHT = '-0.065em'
 
+// Case studies' marquee strip: its slant drop + thickness (m units on a 390 screen)
+const WORK_STRIP_CLEARANCE = 34 + 38
+
+// Scroll so the case studies section fills the screen with the strip (and the
+// section above it) just off the top. Layout above can still be shifting while
+// a smooth scroll runs, so re-aim until the target holds still.
+function goToWork(e) {
+  const anchor = document.getElementById('work')
+  const scroller = e.currentTarget.closest('.overflow-y-auto')
+  if (!anchor || !scroller) return
+  e.preventDefault()
+  const aim = () =>
+    scroller.scrollTop +
+    anchor.getBoundingClientRect().top -
+    scroller.getBoundingClientRect().top +
+    (scroller.clientWidth * WORK_STRIP_CLEARANCE) / 390
+  scroller.scrollTo({ top: aim(), behavior: 'smooth' })
+  let lastTop = -1
+  let idle = 0
+  let frames = 0
+  const settle = () => {
+    const top = scroller.scrollTop
+    idle = Math.abs(top - lastTop) < 0.5 ? idle + 1 : 0
+    lastTop = top
+    // Scrolling has stopped: fix any shortfall, then stop watching.
+    if (idle >= 6) {
+      const target = aim()
+      if (Math.abs(top - target) > 1.5) scroller.scrollTo({ top: target, behavior: 'auto' })
+      return
+    }
+    if (++frames < 240) requestAnimationFrame(settle)
+  }
+  requestAnimationFrame(settle)
+}
+
 export default function MobilePortfolio({ active }) {
   const videos = useRef([])
   const switching = useRef(false)
@@ -289,6 +324,7 @@ export default function MobilePortfolio({ active }) {
           </a>
           <a
             href="#work"
+            onClick={goToWork}
             className="inline-flex shrink-0 items-center font-extrabold whitespace-nowrap uppercase"
             style={{
               gap: m(5),

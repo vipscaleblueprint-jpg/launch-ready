@@ -105,7 +105,7 @@ export default function MobileHero({ onViewPortfolio }) {
             <BurningText
               burning={ctaActive}
               className="font-smooth bg-gradient-to-br from-[#fbc4cb] via-[#e4495c] via-45% to-[#d72638] bg-clip-text leading-none whitespace-nowrap text-transparent"
-              style={{ padding: '0.3em 0.3em 0.5em', margin: '-0.3em -0.3em -0.5em', fontSize: m(26), letterSpacing: '-0.04em' }}
+              style={{ padding: '0.7em 0.5em 0.6em', margin: '-0.7em -0.5em -0.6em', fontSize: m(26), letterSpacing: '-0.04em' }}
             >
               Slaaay
             </BurningText>

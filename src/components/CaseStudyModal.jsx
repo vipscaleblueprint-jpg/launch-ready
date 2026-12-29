@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CASES, caseAt } from './caseStudies'
+import useHistoryBack from '../hooks/useHistoryBack'
 import { trackPixel } from '../metaPixel'
 
 /*
@@ -27,6 +28,8 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
   }
   const study = CASES[index]
   const [dark, main, accent] = study.colors
+
+  useHistoryBack(open, () => dialogRef.current?.close())
 
   // The dialog is opened from outside (showModal); note it, to drop the video
   // once it closes.

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import useHistoryBack from '../hooks/useHistoryBack'
 import useInView from '../hooks/useInView'
 import useMagnet from '../hooks/useMagnet'
 import { MOBILE_QUERY } from '../hooks/useMobile'
@@ -12,7 +13,8 @@ import { FAQS } from './faqData'
  * starts centred and highlighted until the visitor hovers or picks another.
  * Colours live in the `.faq-testimonials` rule in index.css. Sized in Canva px (`--u`).
  * Phones use this same component, resized by the `.mobile-root .faq` rules in
- * mobile/mobile.css.
+ * mobile/mobile.css. There only a middle strip of the column scrolls the
+ * questions; swipes on either side of it scroll the page (`.faq-side`).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
@@ -60,10 +62,12 @@ function HireCta() {
 export default function FaqSection() {
   const [sectionRef, inView] = useInView({ threshold: 0.3 })
   const [open, setOpen] = useState(null)
+  const prevOpenRef = useRef(null)
   const [copies, setCopies] = useState(1)
   const listRef = useRef(null)
   const questionsRef = useRef(null)
   const backRef = useRef(null)
+  const hintRef = useRef(null)
 
   // Keep enough repeated questions on both sides to fill the scroll window.
   useLayoutEffect(() => {
@@ -116,14 +120,26 @@ export default function FaqSection() {
     if (window.matchMedia(MOBILE_QUERY).matches) sectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const close = () => {
-    const pill = questionsRef.current.children[open].firstElementChild
-    setOpen(null)
-    requestAnimationFrame(() => pill.focus())
+  const close = () => setOpen(null)
+
+  // The side layers sit over the questions, so hand a tap on to the one under it.
+  const tapThrough = ({ clientX, clientY }) => {
+    const under = document.elementsFromPoint(clientX, clientY)
+    under.map((el) => el.closest('.faq-pill')).find(Boolean)?.click()
   }
 
+  useHistoryBack(open !== null, close)
+
   useEffect(() => {
-    if (open !== null) backRef.current?.focus({ preventScroll: true })
+    if (open !== null) {
+      prevOpenRef.current = open
+      const back = window.matchMedia(MOBILE_QUERY).matches ? backRef.current : hintRef.current
+      back?.focus({ preventScroll: true })
+    } else if (prevOpenRef.current !== null) {
+      const pill = questionsRef.current?.children[prevOpenRef.current]?.firstElementChild
+      prevOpenRef.current = null
+      requestAnimationFrame(() => pill?.focus({ preventScroll: true }))
+    }
   }, [open])
 
   // On phones the answer fills the screen, so freeze the page behind it: scrolling
@@ -172,40 +188,44 @@ export default function FaqSection() {
             Here&apos;s everything you might want to know about working with me.
           </p>
         </div>
-        <div
-          ref={listRef}
-          className="faq-list no-scrollbar relative min-h-0 max-w-full flex-1 self-center overflow-y-auto"
-          style={{ marginTop: u(40), marginBottom: u(30), paddingInline: u(28) }}
-          onScroll={wrapScroll}
-        >
-          {Array.from({ length: 2 * copies + 1 }, (_, index) => {
-            const cycle = index - copies
-            const original = cycle === 0
-            return (
-              <ul
-                key={cycle}
-                ref={original ? questionsRef : undefined}
-                aria-hidden={!original || undefined}
-                className="flex flex-col items-center"
-                style={{ gap: 0 }}
-              >
-                {QUESTIONS.map((question, i) => (
-                  <li key={question} className="faq-item shrink-0" style={{ '--d': `${Math.min(i, 9) * 60}ms`, paddingBlock: u(9) }}>
-                    <button
-                      type="button"
-                      className="faq-pill"
-                      tabIndex={original ? undefined : -1}
-                      data-featured={i === FEATURED || undefined}
-                      style={{ fontSize: 'var(--fs-body)', padding: `${u(16)} ${u(38)}` }}
-                      onClick={(event) => openAnswer(event, i)}
-                    >
-                      <span className="relative">{question}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )
-          })}
+        <div className="faq-window relative flex min-h-0 w-full flex-1 flex-col items-center">
+          <div
+            ref={listRef}
+            className="faq-list no-scrollbar relative min-h-0 max-w-full flex-1 self-center overflow-y-auto"
+            style={{ marginTop: u(40), marginBottom: u(30), paddingInline: u(28) }}
+            onScroll={wrapScroll}
+          >
+            {Array.from({ length: 2 * copies + 1 }, (_, index) => {
+              const cycle = index - copies
+              const original = cycle === 0
+              return (
+                <ul
+                  key={cycle}
+                  ref={original ? questionsRef : undefined}
+                  aria-hidden={!original || undefined}
+                  className="flex flex-col items-center"
+                  style={{ gap: 0 }}
+                >
+                  {QUESTIONS.map((question, i) => (
+                    <li key={question} className="faq-item shrink-0" style={{ '--d': `${Math.min(i, 9) * 60}ms`, paddingBlock: u(9) }}>
+                      <button
+                        type="button"
+                        className="faq-pill"
+                        tabIndex={original ? undefined : -1}
+                        data-featured={i === FEATURED || undefined}
+                        style={{ fontSize: 'var(--fs-body)', padding: `${u(16)} ${u(38)}` }}
+                        onClick={(event) => openAnswer(event, i)}
+                      >
+                        <span className="relative">{question}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )
+            })}
+          </div>
+          <div aria-hidden="true" className="faq-side faq-side-left" onClick={tapThrough} />
+          <div aria-hidden="true" className="faq-side faq-side-right" onClick={tapThrough} />
         </div>
       </div>
 
@@ -216,6 +236,20 @@ export default function FaqSection() {
           className="faq-answer absolute inset-0 flex cursor-pointer flex-col items-center justify-center"
           onClick={close}
         >
+          <button
+            ref={backRef}
+            type="button"
+            aria-label="Back to FAQ questions"
+            className="faq-back hidden cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            onClick={(event) => {
+              event.stopPropagation()
+              close()
+            }}
+          >
+            <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12H3m0 0 8-8m-8 8 8 8" />
+            </svg>
+          </button>
           <div className="faq-card text-center" style={{ width: u(1080), maxWidth: '100%', padding: `${u(17)} ${u(56)}` }}>
             <h3 className="font-bold" style={{ fontSize: 'var(--fs-h3)', lineHeight: 1.25, textWrap: 'balance' }}>{QUESTIONS[open]}</h3>
             {FAQS[open].a.split('\n\n').map((paragraph, i) => (
@@ -229,10 +263,9 @@ export default function FaqSection() {
             <HireCta />
           </div>
           <button
-            ref={backRef}
+            ref={hintRef}
             type="button"
             className="faq-hint absolute cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-            style={{ bottom: u(60), fontSize: 'clamp(12px, calc(16 * var(--u)), 17px)' }}
           >
             click anywhere to go back &gt;
           </button>

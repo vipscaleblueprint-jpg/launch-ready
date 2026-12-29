@@ -6,7 +6,7 @@ const number = (value) => String(value).padStart(2, '0')
 function Recommendation({ plan, onRestart }) {
   return (
     <div className="plan-result">
-      <h3 className="plan-card-title">{plan.title}</h3>
+      <h3 id="plan-recommendation" className="plan-card-title plan-advance-target" tabIndex={-1}>{plan.title}</h3>
       <h4 className="plan-deliverables-heading">Recommended deliverables</h4>
       <ol className="plan-deliverables">
         {plan.deliverables.map((deliverable) => <li key={deliverable}>{deliverable}</li>)}
@@ -28,6 +28,7 @@ export default function LaunchPlanSection() {
   const [answers, setAnswers] = useState({})
   const sectionRef = useRef(null)
   const headingRef = useRef(null)
+  const browsingRadioOptions = useRef(false)
 
   const answered = QUESTIONS.filter(({ key }) => answers[key]?.length).length
   const plan = recommendationFor(answers)
@@ -53,6 +54,34 @@ export default function LaunchPlanSection() {
     })
   }
 
+  const handleRadioKeyDown = (event) => {
+    if (!event.key.startsWith('Arrow')) return
+
+    // Native radio groups dispatch a click when an arrow key selects a new option.
+    browsingRadioOptions.current = true
+    requestAnimationFrame(() => { browsingRadioOptions.current = false })
+  }
+
+  const advanceFrom = (index) => {
+    if (browsingRadioOptions.current) {
+      browsingRadioOptions.current = false
+      return
+    }
+
+    const nextQuestion = QUESTIONS[index + 1]
+    const targetId = nextQuestion ? `plan-question-${nextQuestion.key}` : 'plan-recommendation'
+
+    // The recommendation heading is rendered after the last answer is saved.
+    requestAnimationFrame(() => {
+      const target = sectionRef.current?.querySelector(`#${targetId}`)
+      if (!target) return
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' })
+    })
+  }
+
   const restart = () => {
     setAnswers({})
     headingRef.current.focus({ preventScroll: true })
@@ -72,7 +101,7 @@ export default function LaunchPlanSection() {
             <div key={question.key} className="plan-interaction">
               <div className="plan-question-heading">
                 <span className="plan-counter">{number(index + 1)}</span>
-                <h3 id={`plan-question-${question.key}`}>{question.title}</h3>
+                <h3 id={`plan-question-${question.key}`} className="plan-advance-target" tabIndex={-1}>{question.title}</h3>
               </div>
               {question.multiple && (
                 <p id={`plan-instruction-${question.key}`} className="plan-instruction">
@@ -92,6 +121,13 @@ export default function LaunchPlanSection() {
                       value={value}
                       checked={answers[question.key]?.includes(value) ?? false}
                       onChange={(event) => selectAnswer(question, value, event.target.checked)}
+                      onClick={question.multiple ? undefined : () => advanceFrom(index)}
+                      onKeyDown={question.multiple ? undefined : handleRadioKeyDown}
+                      onKeyUp={question.multiple ? undefined : (event) => {
+                        if (event.key !== ' ') return
+                        event.preventDefault()
+                        event.currentTarget.click()
+                      }}
                     />
                     {label}
                   </label>

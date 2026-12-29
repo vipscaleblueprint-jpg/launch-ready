@@ -7,8 +7,8 @@ import { TESTIMONIALS } from './testimonialData'
  * overlap, each angled in perspective and held by a strip of tape, their lower
  * half lost in a blur that deepens towards the bottom. Hover (or focus) a card
  * and it slides up out of the blur and faces front. Three sit in the middle
- * with one peeking in at each side; scrolling over a card moves through the
- * rest. Sized in Canva px (`--u`).
+ * with one peeking in at each side. Click a card to center it, or scroll over
+ * the row to move through the rest. Sized in Canva px (`--u`).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
@@ -22,6 +22,7 @@ const POSES = [
 ]
 // How far a card has to rise to clear the blur (plus its own drop).
 const RISE = 236
+const CARD_WIDTH = u(620)
 const CARDS = TESTIMONIALS.map((testimonial, i) => ({ ...testimonial, ...POSES[i % POSES.length] }))
 
 // `shown` holds the cards' entrance back while the section is still hidden.
@@ -76,6 +77,25 @@ export default function Testimonials({ shown = true }) {
       written = track.scrollLeft
       raf = done ? 0 : requestAnimationFrame(step)
     }
+    const moveTo = (left) => {
+      target = Math.min(Math.max(left, 0), track.scrollWidth - track.clientWidth)
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        stop()
+        track.scrollLeft = target
+      } else if (!raf) {
+        time = performance.now()
+        raf = requestAnimationFrame(step)
+      }
+    }
+    const onClick = (event) => {
+      const card = event.target.closest('.testi-card')
+      if (!card) return
+
+      card.focus({ preventScroll: true })
+      const slot = card.parentElement
+      pos = written = track.scrollLeft
+      moveTo(slot.offsetLeft + (slot.offsetWidth - track.clientWidth) / 2)
+    }
     const onWheel = (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return // zoom, or already sideways
       if (!raf) {
@@ -94,18 +114,13 @@ export default function Testimonials({ shown = true }) {
         return
       }
       e.preventDefault()
-      target = Math.min(Math.max(target + delta, 0), max)
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        stop()
-        track.scrollLeft = target
-      } else if (!raf) {
-        time = performance.now()
-        raf = requestAnimationFrame(step)
-      }
+      moveTo(target + delta)
     }
+    track.addEventListener('click', onClick)
     track.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       stop()
+      track.removeEventListener('click', onClick)
       track.removeEventListener('wheel', onWheel)
     }
   }, [ref])
@@ -116,18 +131,23 @@ export default function Testimonials({ shown = true }) {
       ref={ref}
       aria-label="Client testimonials"
       className="no-scrollbar absolute right-0 left-0 flex items-start overflow-x-auto overflow-y-hidden"
-      style={{ top: 'calc((var(--testi-head) + 238) * var(--u) + var(--testi-proof-room))', padding: `${u(262)} ${u(90)} ${u(2)}` }}
+      style={{ top: 'calc((var(--testi-head) + 238) * var(--u) + var(--testi-proof-room))', paddingBlock: `${u(262)} ${u(2)}`, paddingInline: `calc((100% - ${CARD_WIDTH}) / 2)` }}
     >
       {CARDS.map((card, i) => (
         <li
           key={card.name}
           className="testi-slot shrink-0"
           data-in={(shown && inView) || undefined}
-          style={{ width: u(620), marginLeft: i ? u(-42) : 0, marginTop: u(card.drop), '--d': `${i * 130}ms`, '--rise': u(RISE + card.drop) }}
+          style={{ width: CARD_WIDTH, marginLeft: i ? u(-42) : 0, marginTop: u(card.drop), '--d': `${i * 130}ms`, '--rise': u(RISE + card.drop) }}
         >
           <figure
             tabIndex={0}
-            className="testi-card relative flex flex-col bg-white text-[#222]"
+            className="testi-card relative flex cursor-pointer flex-col bg-white text-[#222]"
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              if (!event.repeat) event.currentTarget.click()
+            }}
             style={{
               '--tilt': `${card.tilt}deg`,
               '--turn': `${card.turn}deg`,

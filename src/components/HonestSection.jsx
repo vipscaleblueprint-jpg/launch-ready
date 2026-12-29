@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { setScrollFade } from '../audio/heroMusic'
+import useHistoryBack from '../hooks/useHistoryBack'
 import useMagnet from '../hooks/useMagnet'
 import portraitBig from '../assets/picsection3-full.webp'
 import portraitKnowMe from '../assets/picsection3.5-full.webp'
@@ -395,6 +396,7 @@ export default function HonestSection() {
   // The card the page is zoomed into (its title), and its button.
   const [zoomed, setZoomed] = useState(null)
   const zoomedButton = useRef(null)
+  useHistoryBack(zoomed !== null, () => setZoomed(null))
   const [phonePlaying, setPhonePlaying] = useState(false)
   const [phoneError, setPhoneError] = useState(false)
 

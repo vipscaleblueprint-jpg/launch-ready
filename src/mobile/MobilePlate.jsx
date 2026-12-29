@@ -8,7 +8,8 @@ import { ALT } from '../seo/content'
 /*
  * Phone version of "Here's everything I'm taking off your plate...": the same
  * four items step open 01 → 04 as you scroll (unopened items stay blurred);
- * tapping a title scrolls directly to its step.
+ * tapping a title scrolls directly to its step. Each step is also a scroll stop
+ * that a swipe can't fly past, so one hard swipe moves one item, not all four.
  * Open-state styling comes from `.plate-*` in index.css plus `.m-plate-item` blur in mobile.css.
  */
 const ITEMS = [
@@ -31,6 +32,76 @@ const ITEMS = [
 ]
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
+
+// Where step i rests, as a fraction of the pinned scroll: the first as the
+// section pins, the last just before it lets go.
+const stopAt = (i) => i / (ITEMS.length - 1)
+
+/*
+ * One swipe goes no further than the next stop. CSS snapping (see the markers
+ * below) settles a normal swipe on a step, but a hard one still flies past, so
+ * each touch notes the stops on either side of where it began and halts the
+ * scroll there. Returns a function that removes it all.
+ */
+function holdAtStops(scroller, wrap, section) {
+  let min = -Infinity
+  let max = Infinity
+  let touching = false
+  let frame = 0
+
+  const unfreeze = () => {
+    frame = 0
+    scroller.style.overflowY = ''
+  }
+  // A tap or key press may scroll the page somewhere on purpose: let it.
+  const release = () => {
+    min = -Infinity
+    max = Infinity
+  }
+  const onTouchStart = () => {
+    touching = true
+    release()
+    const travel = wrap.getBoundingClientRect().height - section.getBoundingClientRect().height
+    if (travel <= 0) return
+    const top = scroller.scrollTop
+    const wrapTop = wrap.getBoundingClientRect().top - scroller.getBoundingClientRect().top + top
+    const stops = ITEMS.map((_, i) => wrapTop + stopAt(i) * travel)
+    max = stops.find((stop) => stop > top + 8) ?? Infinity
+    min = stops.findLast((stop) => stop < top - 8) ?? -Infinity
+  }
+  const onTouchEnd = (event) => {
+    if (event.touches.length) return
+    touching = false
+    if (scroller.style.overflowY && !frame) frame = requestAnimationFrame(unfreeze)
+  }
+  const onScroll = () => {
+    const top = scroller.scrollTop
+    const limit = top > max + 1 ? max : top < min - 1 ? min : null
+    if (limit === null) return
+    // Not scrollable for a moment: that is what ends the momentum.
+    scroller.style.overflowY = 'hidden'
+    scroller.scrollTo({ top: limit, behavior: 'instant' })
+    if (!touching && !frame) frame = requestAnimationFrame(unfreeze)
+  }
+
+  const passive = { passive: true }
+  scroller.addEventListener('touchstart', onTouchStart, passive)
+  scroller.addEventListener('touchend', onTouchEnd, passive)
+  scroller.addEventListener('touchcancel', onTouchEnd, passive)
+  scroller.addEventListener('scroll', onScroll, passive)
+  window.addEventListener('click', release, true)
+  window.addEventListener('keydown', release, true)
+  return () => {
+    cancelAnimationFrame(frame)
+    unfreeze()
+    scroller.removeEventListener('touchstart', onTouchStart)
+    scroller.removeEventListener('touchend', onTouchEnd)
+    scroller.removeEventListener('touchcancel', onTouchEnd)
+    scroller.removeEventListener('scroll', onScroll)
+    window.removeEventListener('click', release, true)
+    window.removeEventListener('keydown', release, true)
+  }
+}
 
 export default function MobilePlate() {
   const [open, setOpen] = useState(0)
@@ -67,7 +138,9 @@ export default function MobilePlate() {
     update()
     // Only while it is on (or near) the screen
     const stopWatching = watchScroll(wrap, onScroll)
+    const stopHolding = holdAtStops(scrollerRef.current, wrap, section)
     return () => {
+      stopHolding()
       cancelAnimationFrame(frame)
       stopWatching()
     }
@@ -84,7 +157,7 @@ export default function MobilePlate() {
     const wrapTop = wrap.getBoundingClientRect().top - scrollerTop + scroller.scrollTop
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     scroller.scrollTo({
-      top: wrapTop + ((i + 0.35) / ITEMS.length) * travel,
+      top: wrapTop + stopAt(i) * travel,
       behavior: smooth ? 'smooth' : 'auto',
     })
   }
@@ -105,6 +178,15 @@ export default function MobilePlate() {
         height: `calc(100dvh + ${MOBILE_PLATE_PIN})`,
       }}
     >
+      {/* The scroll stops (the page scroller in MobileApp snaps to them) */}
+      {ITEMS.map((item, i) => (
+        <div
+          key={item.title}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 h-px snap-start snap-always"
+          style={{ top: `calc(${MOBILE_PLATE_PIN} * ${stopAt(i)})` }}
+        />
+      ))}
       <section
         ref={ref}
         id="plate"

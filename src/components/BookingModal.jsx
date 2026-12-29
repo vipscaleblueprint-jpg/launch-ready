@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { closeBooking, getBooking, subscribe } from '../booking'
-import { trackCustomPixel } from '../metaPixel'
+import useHistoryBack from '../hooks/useHistoryBack'
 
 const BOOKING_COMPLETE_EVENTS = new Set([
   'msgsndr-booking-complete',
@@ -63,11 +63,18 @@ function BookingFrame({ url, title }) {
 export default function BookingModal() {
   const booking = useSyncExternalStore(subscribe, getBooking)
   const dialogRef = useRef(null)
+  const navigatingRef = useRef(false)
+
+  useHistoryBack(Boolean(booking), closeBooking, {
+    id: 'booking-modal',
+    shouldSkipBack: () => navigatingRef.current,
+  })
 
   useEffect(() => {
     const dialog = dialogRef?.current
     if (!dialog) return
     if (booking && !dialog.open) {
+      navigatingRef.current = false
       dialog.showModal()
     } else if (!booking && dialog.open) {
       dialog.close()
@@ -83,6 +90,7 @@ export default function BookingModal() {
         event.origin === 'https://api.leadconnectorhq.com' && isLeadConnectorBookingComplete(event.data)
 
       if (fromThankYouFrame || fromLeadConnector) {
+        navigatingRef.current = true
         closeBooking()
         window.location.assign('/thank-you')
       }
@@ -112,22 +120,7 @@ export default function BookingModal() {
                 {booking?.title ?? 'Book a Call'}
               </h3>
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              {booking?.url && (
-                <a
-                  href={booking.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() =>
-                    trackCustomPixel('BookingOpenNewTab', {
-                      content_name: booking.title,
-                    })
-                  }
-                  className="text-xs font-medium text-[#666] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#171717]"
-                >
-                  Open in new tab ↗
-                </a>
-              )}
+            <div className="shrink-0">
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}

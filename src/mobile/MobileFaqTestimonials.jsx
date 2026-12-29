@@ -1,5 +1,5 @@
 import proofRow from '../assets/testimonials-proof.webp'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import { m } from './units'
 import FaqSection from '../components/FaqSection'
@@ -10,12 +10,19 @@ import { ALT } from '../seo/content'
  * Phone versions of the FAQ and the testimonials, on the same pale gradient
  * background as desktop. The FAQ is the desktop one (resized in mobile.css);
  * the testimonials are a swipeable row of cards whose lower half is lost in
- * the desktop's blur; a tap lifts a card out of it (desktop does so on hover).
+ * the desktop's blur; a tap centers the card and lifts it out of the blur.
  */
 
 const TILTS = [-1.6, 1.2, -0.8, 1.8, -1.2]
+const CARD_WIDTH = m(300)
 // Card sizes: `m` units, scaled up on tall screens where the cards are taller
 const k = (n) => `calc(${n} * var(--k))`
+
+function distanceFromCenter(track, slot) {
+  const row = track.getBoundingClientRect()
+  const card = slot.getBoundingClientRect()
+  return card.left + card.width / 2 - (row.left + row.width / 2)
+}
 
 export default function MobileFaqTestimonials() {
   return (
@@ -30,6 +37,32 @@ export default function MobileFaqTestimonials() {
 function Testimonials() {
   const [ref, inView] = useInView({ threshold: 0.15 })
   const [up, setUp] = useState(null) // the card lifted out of the blur
+  const scrollTimer = useRef(null)
+
+  useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
+
+  const selectCard = (card, index) => {
+    const slot = card.parentElement
+    const track = slot.parentElement
+    const distance = distanceFromCenter(track, slot)
+
+    window.clearTimeout(scrollTimer.current)
+    setUp((current) => current === index ? null : index)
+    if (Math.abs(distance) <= 1) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    track.scrollTo({ left: track.scrollLeft + distance, behavior: reducedMotion ? 'instant' : 'smooth' })
+  }
+
+  const handleScroll = ({ currentTarget: track }) => {
+    if (up === null) return
+
+    // Let tap-driven scrolling and swipe momentum settle before lowering a card.
+    window.clearTimeout(scrollTimer.current)
+    scrollTimer.current = window.setTimeout(() => {
+      if (Math.abs(distanceFromCenter(track, track.children[up])) > 1) setUp(null)
+    }, 160)
+  }
 
   return (
     <section
@@ -78,8 +111,8 @@ function Testimonials() {
           className="no-scrollbar flex shrink-0 grow snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
           // The top padding is the room a card rises into (it overlaps the header).
           // On tall screens the cards grow to fill the spare height.
-          style={{ marginTop: m(-46), padding: `${m(110)} ${m(30)} ${m(34)}`, gap: m(16), scrollPaddingInline: m(30) }}
-          onScroll={() => up !== null && setUp(null)}
+          style={{ marginTop: m(-46), paddingBlock: `${m(110)} ${m(34)}`, paddingInline: `max(0px, calc((100% - ${CARD_WIDTH}) / 2))`, gap: m(16) }}
+          onScroll={handleScroll}
         >
           {TESTIMONIALS.map((card, i) => (
             <li
@@ -87,12 +120,12 @@ function Testimonials() {
               className="testi-slot m-testi-slot flex snap-center shrink-0"
               data-in={inView || undefined}
               data-up={up === i || undefined}
-              style={{ width: m(300), '--d': `${Math.min(i, 3) * 120}ms` }}
+              style={{ width: CARD_WIDTH, '--d': `${Math.min(i, 3) * 120}ms` }}
             >
               <figure
                 tabIndex={0}
                 className="m-testi-card relative flex w-full cursor-pointer flex-col bg-white text-[#222]"
-                onClick={() => setUp(up === i ? null : i)}
+                onClick={(event) => selectCard(event.currentTarget, i)}
                 style={{
                   padding: `${k(20)} ${k(18)} ${k(16)}`,
                   borderRadius: k(14),
@@ -108,7 +141,7 @@ function Testimonials() {
                 <div className="flex items-start justify-between" style={{ gap: k(10) }}>
                   <figcaption className="flex items-center" style={{ gap: k(10) }}>
                     <span aria-hidden="true" className="shrink-0 rounded-full bg-white" style={{ padding: k(2), border: `${k(1)} solid #6f6f6f` }}>
-                      <img src={card.avatar} alt={`Photo of ${card.name}`} width="120" height="120" loading="lazy" className="block rounded-full object-cover" style={{ width: k(28), height: k(28) }} />
+                      <img src={card.avatar} alt={`Photo of ${card.name}`} width="120" height="120" fetchPriority="low" decoding="async" className="block rounded-full object-cover" style={{ width: k(28), height: k(28) }} />
                     </span>
                     <span style={{ lineHeight: 1.25 }}>
                       <strong className="block font-semibold" style={{ fontSize: k(12.5) }}>{card.name}</strong>

@@ -870,6 +870,7 @@
   letter-spacing: -0.035em;
   line-height: 1.1;
 }
+.plan-advance-target { scroll-margin-top: 1.5rem; }
 .plan-counter {
   flex: none;
   color: #ffe2e5;
@@ -1005,6 +1006,9 @@
     padding: 56px 20px;
   }
   .plan-card { position: static; --plan-card-angle: 0deg; }
+}
+@media (max-width: 767px), (max-aspect-ratio: 4/5) {
+  .plan-advance-target { scroll-margin-top: 5rem; }
 }
 @media (max-width: 480px) {
   .plan-intro h2 { font-size: clamp(35px, 10vw, 48px); }
@@ -2188,6 +2192,7 @@
 .testi-slot:focus-within {
   z-index: 2;
 }
+.testimonials .testi-slot:focus-within { z-index: 3; }
 .testi-fog {
   position: absolute;
   inset: auto 0 0;
@@ -2478,6 +2483,7 @@
   filter: blur(20px);
   opacity: 0.25;
 }
+.faq-side { display: none; } /* phones only: see mobile.css */
 .faq-list {
   width: 100%;
   max-width: calc(1000 * var(--u));
@@ -2560,6 +2566,8 @@
   outline: none;
 }
 .faq-hint {
+  bottom: calc(60 * var(--u));
+  font-size: clamp(12px, calc(16 * var(--u)), 17px);
   letter-spacing: 0.2em;
   color: #222222;
 }

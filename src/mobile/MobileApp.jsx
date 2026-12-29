@@ -43,7 +43,7 @@ export default function MobileApp() {
         <div
           ref={pageRef}
           tabIndex={-1}
-          className="no-scrollbar absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain outline-none motion-safe:scroll-smooth [container-type:inline-size]"
+          className="no-scrollbar absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain snap-y snap-proximity outline-none motion-safe:scroll-smooth [container-type:inline-size]"
           inert={!entered}
           style={entered ? undefined : { opacity: 0, pointerEvents: 'none' }}
         >

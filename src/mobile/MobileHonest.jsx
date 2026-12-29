@@ -10,8 +10,9 @@ import yogaBack from '../assets/cards section 3.5/back-yoga.webp'
 import whyBack from '../assets/cards section 3.5/back-inspiration-card.webp'
 import cityBack from '../assets/cards section 3.5/back-city-of-love-card.webp'
 import petsBack from '../assets/cards section 3.5/back-lexy-card.webp'
+import useHistoryBack from '../hooks/useHistoryBack'
 import useInView from '../hooks/useInView'
-import { watchScroll } from '../hooks/nearScreen'
+import { observeNear, watchScroll } from '../hooks/nearScreen'
 import { m } from './units'
 import { bookCall, HIRE_URL } from '../booking'
 import { ALT } from '../seo/content'
@@ -235,7 +236,12 @@ function KnowAndHonest() {
   // rendered while it flips back).
   const [zoomed, setZoomed] = useState(null)
   const [last, setLast] = useState(null)
+  useHistoryBack(zoomed !== null, () => setZoomed(null))
   const card = PERSONAL_CARDS.find((c) => c.title === last)
+  // The card whose back picture has arrived: a card only turns over once its
+  // back can be shown whole.
+  const [loaded, setLoaded] = useState(null)
+  const flipped = zoomed && zoomed === loaded ? zoomed : null
   const cameraRef = useRef(null)
   const zoomedButton = useRef(null)
   const scrollWait = useRef(0)
@@ -346,6 +352,23 @@ function KnowAndHonest() {
       stage.dataset.unclip = String(setTimeout(() => { stage.style.overflow = '' }, 700))
     }
   }, [zoomed])
+
+  // Fetch the card backs before anyone can tap: they are only put on the page
+  // on a tap, which on mobile data left the card half drawn for seconds.
+  useEffect(() => {
+    const stopWatching = observeNear(
+      wrapRef.current,
+      (near) => {
+        if (!near) return
+        stopWatching()
+        PERSONAL_CARDS.forEach((c) => {
+          new Image().src = c.back
+        })
+      },
+      1.5,
+    )
+    return stopWatching
+  }, [])
 
   // Drive the desktop-style panel shrink morph directly on DOM refs for 60fps scroll.
   // The original girl (portraitKnowMe) stays in the shrinking white box as its
@@ -644,6 +667,7 @@ function KnowAndHonest() {
                     key={c.title}
                     data-card
                     data-focus={zoomed === c.title || undefined}
+                    data-flip={flipped === c.title || undefined}
                     className="absolute"
                     style={{
                       left: left != null ? m(left) : undefined,
@@ -683,12 +707,14 @@ function KnowAndHonest() {
         <div
           key={card.title}
           className="m-story pointer-events-none fixed inset-0 z-[60] flex items-center justify-center"
-          data-shown={zoomed === card.title || undefined}
+          data-shown={flipped === card.title || undefined}
           aria-hidden={zoomed !== card.title}
         >
           <div className="relative" style={{ width: `min(92vw, ${m(360)})` }}>
-            <img loading="lazy" decoding="async"
+            <img fetchPriority="high" decoding="async"
               src={card.back}
+              onLoad={() => setLoaded(card.title)}
+              onError={() => setLoaded(card.title)}
               alt={`${card.title}: ${card.story}`}
               className="block w-full"
               style={{ filter: 'drop-shadow(0 5px 9px #30101835)' }}

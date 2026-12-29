@@ -68,7 +68,7 @@
 .m-card:focus-visible { outline: 2px solid #751527; outline-offset: 4px; border-radius: 12px; }
 [data-focus] .m-card { rotate: 0deg; outline: none; }
 .m-card-face { transform: perspective(900px) rotateY(0deg); }
-[data-focus] .m-card-face { transform: perspective(900px) rotateY(90deg); }
+[data-flip] .m-card-face { transform: perspective(900px) rotateY(90deg); }
 .m-know-tint { background: rgb(255 255 255 / 0.1); opacity: 0; }
 .m-camera[data-zoomed] .m-know-tint { opacity: 1; }
 /* Drop the recessed bottom clip-path step while zoomed so the card edge stays smooth over the dark bottom bar */
@@ -108,7 +108,7 @@
   .m-know-tint { transition: opacity 650ms ease; }
   /* Flip once the zoom has settled; flip back right away on the way out */
   .m-card-face { transition: transform 260ms ease-out 260ms; }
-  [data-focus] .m-card-face { transition: transform 330ms ease-in 680ms; }
+  [data-flip] .m-card-face { transition: transform 330ms ease-in 680ms; }
   .m-story {
     animation: none;
     transition:
@@ -171,11 +171,38 @@
 }
 .mobile-root .faq-head p br { display: none; }
 .mobile-root .faq-body { flex: 1 0 auto; }
+.mobile-root .faq-window { flex: 1 0 auto; }
 .mobile-root .faq-list {
   flex: 1 0 auto;
   width: calc(100% - 36 * var(--m));
   height: min(56svh, calc(470 * var(--m)));
 }
+/* Only the middle 26% scrolls the questions. These layers aren't inside the
+   list, so a swipe on them scrolls the page instead. */
+.mobile-root .faq-side {
+  display: block;
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  bottom: 0;
+  width: 37%;
+}
+.mobile-root .faq-side-left { left: 0; }
+.mobile-root .faq-side-right { right: 0; }
+.mobile-root .faq-back {
+  position: fixed;
+  top: 5.75rem;
+  left: 0.75rem;
+  bottom: auto;
+  z-index: 1;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--color-brand-red);
+}
+/* The expanded music player takes up more room above the Back button. */
+body:has(.mp-card:not([data-collapsed], [data-small])) .mobile-root .faq-back { top: 8.5rem; }
 /* Older phones without scroll-driven animations: fade the list's ends */
 @supports not (animation-timeline: view()) {
   .mobile-root .faq-list {

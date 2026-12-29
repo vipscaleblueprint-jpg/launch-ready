@@ -78,7 +78,9 @@ export default function LaunchPlanSection() {
 
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       target.focus({ preventScroll: true })
-      target.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' })
+      // For the result, line up the whole card, not just its title.
+      const view = nextQuestion ? target : target.closest('.plan-card')
+      view.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' })
     })
   }
 
@@ -137,7 +139,7 @@ export default function LaunchPlanSection() {
           ))}
         </div>
 
-        <div data-reveal="card" className="plan-card">
+        <div data-reveal="card" className="plan-card plan-advance-target">
           <div className="plan-card-header">
             <p>{plan ? 'YOUR RECOMMENDED SUPPORT' : 'your launch game plan'}</p>
             <span className="font-bestie">Launch Ready!</span>

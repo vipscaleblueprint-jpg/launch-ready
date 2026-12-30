@@ -18,7 +18,7 @@
     <!-- Meta Pixel Code -->
     <script>
       // The calendar loads /thank-you inside its pop-up before the page itself moves there.
-      // Skip the pixel in that frame, or the booking would count twice (once per load).
+      // Skip the pixel in that frame, or the page view would count twice (once per load).
       if (!(window.self !== window.top && /^\/thank-you\/?$/i.test(location.pathname))) {
       !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?

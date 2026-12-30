@@ -1,37 +1,25 @@
-import { useEffect, useRef } from 'react'
-import { trackPixel } from '../metaPixel'
+import { useEffect } from 'react'
 import RibbonGradient from './RibbonGradient'
 
 /*
  * Post-booking Thank You page rendered at `/thank-you`.
- * Fires the Meta Pixel `Schedule` conversion event once on display.
+ * The Meta Pixel `Schedule` event fires earlier, when they give their
+ * name and email (trackLead in src/leads.js), so it isn't sent again here.
  */
 export default function ThankYouPage() {
-  const tracked = useRef(false)
-
   useEffect(() => {
     document.title = 'Thank You! — Launch Ready!'
 
     // If LeadConnector redirected the BookingModal iframe to `/thank-you`,
-    // break out of the modal and navigate the top-level page to `/thank-you`
-    // so the Schedule event fires once on the full page.
+    // break out of the modal and navigate the top-level page to `/thank-you`.
     if (window.self !== window.top) {
       try {
         if (window.parent.location.origin === window.location.origin) {
           window.parent.postMessage({ type: 'LAUNCH_READY_BOOKING_SUCCESS' }, window.location.origin)
-          return
         }
       } catch {
         // Cross-origin parent frame; fall through and render standalone.
       }
-    }
-
-    if (!tracked.current) {
-      tracked.current = true
-      trackPixel('Schedule', {
-        content_name: 'Booking Confirmed',
-        content_category: 'booking',
-      })
     }
   }, [])
 

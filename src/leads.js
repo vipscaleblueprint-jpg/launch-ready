@@ -1,6 +1,14 @@
 import { trackPixel } from './metaPixel'
 
 /*
+ * Our own name + email step is switched off: the GoHighLevel calendar asks for
+ * them first itself (Calendar > Form & confirmation > Widget order) and saves
+ * the contact before a time is picked. Set to true to bring ours back; the
+ * calendar's order should then go back to date first, or people are asked twice.
+ */
+const OWN_FORM = false
+
+/*
  * The name + email step shown before the calendar. Each lead goes to
  * GoHighLevel's contacts and a Google Sheet, so people who leave without
  * booking can still be emailed.
@@ -11,7 +19,7 @@ import { trackPixel } from './metaPixel'
  */
 const LEADS_URL =
   'https://script.google.com/macros/s/AKfycbztUds8dhVU_3vVDCyXHe79lvAQHWXNN6BXmq8NJZr4vi6qBudh5JTCUqUz5phgsKvP/exec'
-export const LEAD_STEP = Boolean(LEADS_URL) || import.meta.env.DEV
+export const LEAD_STEP = OWN_FORM && (Boolean(LEADS_URL) || import.meta.env.DEV)
 
 // Kept for the visit, so reopening the calendar doesn't ask (or count) again.
 const KEY = 'launch-ready-lead'
@@ -22,9 +30,33 @@ try {
 } catch {
   // Storage blocked: remembered until the page reloads.
 }
-export const getLead = () => current
+export const getLead = () => (LEAD_STEP ? current : null)
 
+// The ads' conversion: name and email given, in our form or the calendar's.
+// Once per visit, so corrections and the booking itself don't count again.
+const COUNTED = 'launch-ready-counted'
+let counted = false
+export function trackLead(source) {
+  try {
+    counted ||= sessionStorage.getItem(COUNTED) === '1'
+    sessionStorage.setItem(COUNTED, '1')
+  } catch {
+    // Storage blocked: once per page load.
+  }
+  if (counted) return
+  counted = true
+  trackPixel('Schedule', { content_name: source, content_category: 'booking' })
+}
+
+// Also takes corrections ("Edit details"): `previousEmail` tells the script
+// which lead this one replaces.
 export function submitLead({ firstName, lastName, email, source }) {
+  const previous = current
+  if (
+    previous?.email === email &&
+    previous.firstName === firstName &&
+    previous.lastName === lastName
+  ) return
   current = { firstName, lastName, email }
   try {
     sessionStorage.setItem(KEY, JSON.stringify(current))
@@ -32,15 +64,22 @@ export function submitLead({ firstName, lastName, email, source }) {
     // Same as above.
   }
 
-  trackPixel('Lead', { content_name: source, content_category: 'booking' })
+  trackLead(source)
   // `name` is for the first version of the script, which only knew full names.
-  send({ firstName, lastName, name: `${firstName} ${lastName}`.trim(), email, source })
+  send({
+    firstName,
+    lastName,
+    name: `${firstName} ${lastName}`.trim(),
+    email,
+    source,
+    previousEmail: previous?.email,
+  })
 }
 
 // They finished booking: found by the email from our form, in case they typed
 // a different one in the calendar.
 export function markBooked() {
-  if (current) send({ bookedEmail: current.email })
+  if (LEAD_STEP && current) send({ bookedEmail: current.email })
 }
 
 // Not awaited: a slow or failed save must never keep someone from booking.

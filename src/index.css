@@ -2634,6 +2634,135 @@
 
 }
 
+/* ───────── Booking pop-up ─────────
+ * Opens out of the button that was pressed (--from-x/-y: its centre, measured
+ * from the middle of the screen), then its contents arrive one after another.
+ * Closing is quicker and goes back the same way (see CLOSE_MS in BookingModal). */
+.booking-paper {
+  background:
+    radial-gradient(70% 45% at 0% 100%, rgb(249 196 205 / 70%), transparent 75%),
+    radial-gradient(60% 40% at 100% 0%, rgb(253 220 214 / 75%), transparent 75%),
+    #fffafa;
+}
+.booking-photo { background: #8f1023; }
+/* The mesh: soft blobs of colour drifting through each other. Soft-edged
+   gradients rather than a blur filter, which would be redrawn every frame. */
+.booking-mesh {
+  position: absolute;
+  inset: -25%;
+}
+.booking-mesh i {
+  position: absolute;
+  width: 95%;
+  height: 85%;
+  background: radial-gradient(closest-side, var(--c), transparent);
+}
+.booking-mesh i:nth-child(1) { --c: #ff8d9b; top: -12%; left: -14%; }
+.booking-mesh i:nth-child(2) { --c: #ee3249; top: -4%; right: -12%; }
+.booking-mesh i:nth-child(3) { --c: #4d0412; bottom: -12%; left: -10%; }
+.booking-mesh i:nth-child(4) { --c: #ff6a5c; right: -6%; bottom: 8%; width: 80%; height: 70%; }
+
+.booking-script {
+  position: absolute;
+  top: 34px;
+  left: 22px;
+  color: #fff;
+  font-size: 40px;
+  line-height: 0.95;
+  white-space: nowrap;
+  rotate: -8deg;
+}
+.booking-portrait {
+  position: absolute;
+  top: -72px;
+  right: -2px;
+  width: 262px;
+  max-width: none;
+  height: auto;
+}
+@media (min-width: 768px) {
+  .booking-photo { container-type: size; }
+  .booking-script {
+    top: 11%;
+    left: 7%;
+    font-size: 14cqi;
+  }
+  /* Shorter windows: she shrinks, so the script above her stays readable */
+  .booking-portrait {
+    top: auto;
+    bottom: -2px;
+    width: min(100% + 2px, 66cqh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .booking-dialog {
+    --out: cubic-bezier(0.22, 1, 0.36, 1);
+    transition: display 0.22s allow-discrete, overlay 0.22s allow-discrete;
+  }
+  .booking-dialog::backdrop {
+    opacity: 0;
+    transition: opacity 0.22s ease-out, display 0.22s allow-discrete, overlay 0.22s allow-discrete;
+  }
+  .booking-dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: 0.4s;
+  }
+  .booking-panel {
+    opacity: 0;
+    transform: translate(calc(var(--from-x, 0px) * 0.35), calc(var(--from-y, 0px) * 0.35)) scale(0.7);
+    transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0.2s ease-in;
+  }
+  .booking-dialog[open] .booking-panel {
+    opacity: 1;
+    transform: none;
+    transition: transform 0.65s var(--out), opacity 0.2s ease-out;
+  }
+  @starting-style {
+    .booking-dialog[open]::backdrop { opacity: 0; }
+    .booking-dialog[open] .booking-panel {
+      opacity: 0;
+      transform: translate(var(--from-x, 0px), var(--from-y, 0px)) scale(0.12);
+    }
+  }
+
+  .booking-rise { animation: booking-rise 0.6s var(--out) both; }
+  .booking-rise:nth-child(1) { animation-delay: 0.18s; }
+  form > .booking-rise:nth-child(1) { animation-delay: 0.22s; }
+  form > .booking-rise:nth-child(2) { animation-delay: 0.27s; }
+  form > .booking-rise:nth-child(3) { animation-delay: 0.32s; }
+  form > .booking-rise:nth-child(4) { animation-delay: 0.37s; }
+  form > .booking-rise:nth-child(5) { animation-delay: 0.42s; }
+  @keyframes booking-rise {
+    from { opacity: 0; transform: translateY(22px); }
+  }
+
+  .booking-portrait { animation: booking-portrait 0.9s var(--out) 0.16s both; }
+  @keyframes booking-portrait {
+    from { opacity: 0; transform: translate(12%, 10%); }
+  }
+  /* Written on, left to right */
+  .booking-script { animation: booking-script 0.8s cubic-bezier(0.5, 0, 0.3, 1) 0.45s both; }
+  @keyframes booking-script {
+    from { clip-path: inset(-30% 110% -30% -10%); }
+    to { clip-path: inset(-30% -10% -30% -10%); }
+  }
+
+  .booking-mesh i { animation: booking-mesh 11s ease-in-out infinite alternate; }
+  .booking-mesh i:nth-child(2) { --x: -38%; --y: 30%; animation-duration: 14s; }
+  .booking-mesh i:nth-child(3) { --x: 34%; --y: -26%; animation-duration: 16s; }
+  .booking-mesh i:nth-child(4) { --x: -46%; --y: -34%; animation-duration: 12s; }
+  @keyframes booking-mesh {
+    to { transform: translate(var(--x, 36%), var(--y, 32%)) scale(1.15); }
+  }
+
+  /* The calendar, after the form */
+  .booking-step { animation: booking-step 0.5s var(--out) both; }
+  @keyframes booking-step {
+    from { opacity: 0; transform: translateX(5%); }
+  }
+}
+
 /* Post-booking Thank You page: the Case Studies backdrop (ribbons + grid) */
 .thank-you-page {
   --grid-u: calc(100vw / 1920);

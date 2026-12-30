@@ -9,7 +9,7 @@ import { trackPixel } from './metaPixel.js'
 export const HIRE_URL = 'https://api.leadconnectorhq.com/widget/booking/nz8NI6t9QtGbIHRUxngu'
 export const CONSULTATION_URL = 'https://api.leadconnectorhq.com/widget/booking/Ks5zbhNm9rIxqTHmR2MU'
 
-let booking = null // { url, title } while the pop-up is open
+let booking = null // { url, title, from } while the pop-up is open
 const listeners = new Set()
 const set = (next) => {
   booking = next
@@ -35,7 +35,10 @@ export function openBooking(e, url, title) {
   // Closing a dialog gives focus back to whatever had it: after a tap or click
   // that would leave the button looking hovered (keyboard users keep it).
   if (e.detail) e.currentTarget.blur()
-  set({ url, title })
+  // The pop-up grows out of the button that opened it.
+  const rect = e.currentTarget.getBoundingClientRect()
+  const from = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+  set({ url, title, from })
 }
 
 export const bookCall = (e) => openBooking(e, HIRE_URL, 'Hire Me — Book a Call')

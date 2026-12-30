@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { closeBooking, getBooking, subscribe } from '../booking'
 import useHistoryBack from '../hooks/useHistoryBack'
-import { getLead, LEAD_STEP, submitLead, withLead } from '../leads'
+import { getLead, LEAD_STEP, markBooked, submitLead, withLead } from '../leads'
 
 const BOOKING_COMPLETE_EVENTS = new Set([
   'msgsndr-booking-complete',
@@ -69,15 +69,16 @@ function LeadForm({ source, onDone }) {
   const handleSubmit = (e) => {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    const name = data.get('name').trim()
+    const firstName = data.get('firstName').trim()
+    const lastName = data.get('lastName').trim()
     const email = data.get('email').trim()
-    const nameField = e.currentTarget.elements.namedItem('name')
-    if (!name) {
-      nameField.setCustomValidity('Please enter your name.')
-      nameField.reportValidity()
+    const firstNameField = e.currentTarget.elements.namedItem('firstName')
+    if (!firstName) {
+      firstNameField.setCustomValidity('Please enter your first name.')
+      firstNameField.reportValidity()
       return
     }
-    submitLead({ name, email, source })
+    submitLead({ firstName, lastName, email, source })
     onDone()
   }
 
@@ -87,18 +88,25 @@ function LeadForm({ source, onDone }) {
         <h4 className="text-2xl font-black tracking-[-0.04em] text-[#171717] sm:text-3xl">First, who am I meeting?</h4>
         <p className="mt-2 text-sm text-[#555]">Then pick a time that works for you.</p>
 
-        <label className="mt-7 block text-sm font-semibold">
-          Name
-          <input
-            name="name"
-            type="text"
-            autoComplete="name"
-            maxLength={120}
-            required
-            onInput={(e) => e.currentTarget.setCustomValidity('')}
-            className={FIELD}
-          />
-        </label>
+        {/* Same fields as the calendar's own form, where the last name is optional too */}
+        <div className="mt-7 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            First name
+            <input
+              name="firstName"
+              type="text"
+              autoComplete="given-name"
+              maxLength={60}
+              required
+              onInput={(e) => e.currentTarget.setCustomValidity('')}
+              className={FIELD}
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Last name <span className="font-normal text-[#666]">(optional)</span>
+            <input name="lastName" type="text" autoComplete="family-name" maxLength={60} className={FIELD} />
+          </label>
+        </div>
         <label className="mt-4 block text-sm font-semibold">
           Email
           <input
@@ -164,6 +172,7 @@ export default function BookingModal() {
 
       if (fromThankYouFrame || fromLeadConnector) {
         navigatingRef.current = true
+        markBooked()
         closeBooking()
         window.location.assign('/thank-you')
       }

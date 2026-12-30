@@ -41,7 +41,7 @@ export default function ContactSection() {
     }
   }, [])
 
-  // Music plays only while a button is hovered (unless it was already on).
+  // With the sound switched on, paused music plays while a button is hovered.
   const startedByHover = useRef(false)
   const stopTimer = useRef(0)
   useEffect(() => () => clearTimeout(stopTimer.current), [])
@@ -52,7 +52,8 @@ export default function ContactSection() {
     onMouseEnter: () => {
       clearTimeout(stopTimer.current)
       setHovered(true)
-      if (!getSnapshot().playing) {
+      const { soundOn, playing } = getSnapshot()
+      if (soundOn && !playing) {
         startedByHover.current = true
         playMusic()
       }

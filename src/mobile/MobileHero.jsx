@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
+import { enterPortfolio, getSnapshot, setSound, subscribe } from '../audio/heroMusic'
 import BurningText from '../components/BurningText'
 import FireCanvas from '../components/FireCanvas'
 import VinylToggle from './VinylToggle'
@@ -36,7 +36,8 @@ export default function MobileHero({ onViewPortfolio }) {
     return () => clearTimeout(id)
   }, [])
 
-  const [soundOn, setSoundOn] = useState(false)
+  // Sound switch: the only thing here that starts the music.
+  const soundOn = useSyncExternalStore(subscribe, getSnapshot).playing
   const [soundFlash, setSoundFlash] = useState(0)
   // A pressed button lights "Slaaay" and switches her to the second pose.
   const [ctaActive, setCtaActive] = useState(false)
@@ -49,25 +50,8 @@ export default function MobileHero({ onViewPortfolio }) {
     onBlur: () => setCtaActive(false),
   }
 
-  useEffect(() => {
-    if (soundOn) preloadMusic()
-  }, [soundOn])
-
-  // With sound on, the music plays while a button is held.
-  useEffect(() => {
-    if (ctaActive && soundOn) playMusic()
-    else pauseMusic()
-  }, [ctaActive, soundOn])
-
-  // The hero is removed the moment the visitor moves on: don't leave a held-button
-  // tune running (no-op once "view my portfolio" has committed to the music).
-  useEffect(() => () => pauseMusic(), [])
-
-  const soundLocked = useSyncExternalStore(subscribe, getSnapshot).locked
-
   const handleViewPortfolio = () => {
-    // The click always starts the music, whether or not the vinyl toggle is on.
-    keepPlaying()
+    enterPortfolio()
     onViewPortfolio()
   }
 
@@ -235,21 +219,12 @@ export default function MobileHero({ onViewPortfolio }) {
         </button>
       </div>
 
-      {/* Browsers hold audio back until the first tap */}
-      <div
-        role="status"
-        className="pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 rounded-full bg-[#181818]/90 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white transition-opacity duration-200"
-        style={{ top: `calc(${m(8)} + env(safe-area-inset-top, 0px))`, opacity: ctaActive && soundOn && soundLocked ? 1 : 0 }}
-      >
-        Tap anywhere to turn on sound
-      </div>
-
       <div className="hero-fade absolute z-40" style={{ ...fade(0), left: m(-14), top: `calc(${m(-16)} + env(safe-area-inset-top, 0px))` }}>
         <VinylToggle
           soundOn={soundOn}
           flash={soundFlash}
           onToggle={() => {
-            setSoundOn((v) => !v)
+            setSound(!soundOn)
             setSoundFlash((n) => n + 1)
           }}
         />

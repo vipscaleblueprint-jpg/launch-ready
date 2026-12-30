@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { getSnapshot, keepPlaying, pauseMusic, playMusic, preloadMusic, subscribe } from '../audio/heroMusic'
+import { enterPortfolio, getSnapshot, setSound, subscribe } from '../audio/heroMusic'
 import useMagnet from '../hooks/useMagnet'
 import BurningText from './BurningText'
 import FireCanvas from './FireCanvas'
@@ -54,9 +54,8 @@ export default function HeroSection({ onViewPortfolio }) {
     const id = setTimeout(() => setReady(true), 2500)
     return () => clearTimeout(id)
   }, [])
-  // Sound switch: on, hovering a button plays the music (with lyrics); off,
-  // the hero stays silent.
-  const [soundOn, setSoundOn] = useState(false)
+  // Sound switch: the only thing here that starts the music (with lyrics).
+  const soundOn = useSyncExternalStore(subscribe, getSnapshot).playing
   // "Slaaay" catches fire while either button is hovered or focused.
   const [ctaActive, setCtaActive] = useState(false)
   const hireRef = useMagnet(MAGNET)
@@ -67,27 +66,8 @@ export default function HeroSection({ onViewPortfolio }) {
     onFocus: () => setCtaActive(true),
     onBlur: () => setCtaActive(false),
   }
-  // Music plays while a button is hovered, pauses on leave, and (once the
-  // portfolio button is clicked) keeps playing after the hero is gone.
-  // The 1.4 MB track is only fetched once the sound is switched on (or the
-  // player's play button is pressed), so it costs silent visitors nothing.
-  useEffect(() => {
-    if (soundOn) preloadMusic()
-  }, [soundOn])
-
-  useEffect(() => {
-    if (ctaActive && soundOn) playMusic()
-    else pauseMusic()
-  }, [ctaActive, soundOn])
-
-  // Browsers hold audio back until the first click/key press; say so when it matters.
-  const soundLocked = useSyncExternalStore(subscribe, getSnapshot).locked
-
-
-
   const handleViewPortfolio = () => {
-    // The click always starts the music, whether or not the vinyl toggle is on.
-    keepPlaying()
+    enterPortfolio()
     onViewPortfolio()
   }
   const watermarkRef = useRef(null)
@@ -372,39 +352,6 @@ export default function HeroSection({ onViewPortfolio }) {
             <path d="M4 12h15m-6.5-7 7 7-7 7" />
           </svg>
         </button>
-
-        {/* Shown while hovering a button if the browser is still blocking audio */}
-        <div
-          role="status"
-          className="pointer-events-none absolute flex items-center whitespace-nowrap text-white transition-opacity duration-200"
-          style={{
-            left: u(960 - 190),
-            top: u(938),
-            width: u(380),
-            height: u(40),
-            justifyContent: 'center',
-            gap: u(10),
-            borderRadius: u(20),
-            fontSize: u(18),
-            fontWeight: 600,
-            letterSpacing: '-0.01em',
-            background: 'rgba(24,24,24,0.88)',
-            opacity: ctaActive && soundOn && soundLocked ? 1 : 0,
-            boxShadow: `0 ${u(6)} ${u(20)} rgba(0,0,0,0.25)`,
-          }}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" style={{ width: u(20), height: u(20) }}>
-            <path d="M4 9.5v5h3.4l4.3 3.6a.8.8 0 0 0 1.3-.6V6.5a.8.8 0 0 0-1.3-.6L7.4 9.5H4Z" />
-            <path
-              d="M16 9a4.2 4.2 0 0 1 0 6m2.4-8.4a7.6 7.6 0 0 1 0 10.8"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </svg>
-          <span>Click anywhere to turn on sound</span>
-        </div>
       </div>
 
       {/* Vinyl sound switch, top left */}
@@ -412,7 +359,7 @@ export default function HeroSection({ onViewPortfolio }) {
         <button
           type="button"
           onClick={() => {
-            setSoundOn((v) => !v)
+            setSound(!soundOn)
             setSoundFlash((n) => n + 1)
           }}
           aria-pressed={soundOn}

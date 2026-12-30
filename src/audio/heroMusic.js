@@ -12,9 +12,9 @@ import trackUrl from '../assets/sound effects/DITO_ANG_TINGIN_Remix_-_Grizzy_Bub
  * stop or let the song run on — and playing starts a new voice from the
  * recorded position, so the song resumes exactly where it left off.
  *
- * It lives at module level so it survives the hero being removed after the
- * visitor clicks "view my portfolio" — once they do, it keeps playing, and the
- * MusicPlayer widget takes over with pause / seek / mute controls.
+ * Nothing plays until the visitor switches the sound on in the hero. It lives
+ * at module level so it survives the hero being removed after "view my
+ * portfolio"; the MusicPlayer widget then takes over with pause / seek / mute.
  */
 export const TRACK_TITLE = 'Dito Ang Tingin (Remix)'
 
@@ -34,6 +34,7 @@ let buffer = null
 let voice = null // the currently playing { src, gain }, or null when paused
 let wanted = false // should the music be audible right now?
 let committed = false // has the visitor entered the portfolio?
+let soundOn = false // did they switch the sound on in the hero?
 let muted = false
 // Where in the track we are: position = anchorPos + (audio clock - anchorTime).
 let anchorTime = 0
@@ -41,11 +42,12 @@ let anchorPos = START_AT
 
 // ── tiny store so React can follow the state (useSyncExternalStore) ──────────
 const listeners = new Set()
-let snapshot = { committed: false, playing: false, muted: false, duration: 0, locked: false }
+let snapshot = { committed: false, soundOn: false, playing: false, muted: false, duration: 0, locked: false }
 
 function emit() {
   snapshot = {
     committed,
+    soundOn,
     playing: wanted,
     muted,
     duration: buffer ? buffer.duration : 0,
@@ -156,11 +158,6 @@ function pauseNow() {
   emit()
 }
 
-// Load the track now so the first hover is instant.
-export function preloadMusic() {
-  init()
-}
-
 export function playMusic() {
   init()
   if (!ctx) return
@@ -170,15 +167,8 @@ export function playMusic() {
   emit()
 }
 
-// Hover out: pause, so the music resumes from the same spot — unless the
-// visitor has already moved on to the portfolio.
-export function pauseMusic() {
-  if (committed || !ctx) return
-  pauseNow()
-}
-
-// Stop music that a hover started after the visitor had moved on (the contact
-// buttons), keeping the spot for next time.
+// Stop music that a hover started (the contact buttons), keeping the spot for
+// next time.
 export function stopMusic() {
   if (ctx && wanted) pauseNow()
 }
@@ -235,24 +225,25 @@ export function setScrollFade(level, pastEnd) {
   }
 }
 
-// "view my portfolio" was clicked: a click always unlocks audio, and from here
-// on the music plays regardless of hovering (the player widget now owns it).
-export function keepPlaying() {
-  committed = true
-  playMusic()
+// The hero's sound switch. Called from its click, which also unlocks audio.
+export function setSound(on) {
+  soundOn = on
+  scrollFaded = false
+  if (on) playMusic()
+  else if (ctx && wanted) pauseNow()
+  emit()
 }
 
-// "view my portfolio" with the sound switched off: move on in silence (the
-// player widget shows, paused).
-export function commitSilently() {
+// "view my portfolio" was clicked: show the player widget. It doesn't start the
+// music; if the sound is already on, it simply carries on.
+export function enterPortfolio() {
   committed = true
-  if (ctx && wanted) pauseNow()
   emit()
 }
 
 // ── controls used by the MusicPlayer widget ─────────────────────────────────
 export function togglePlayback() {
-  // Not loaded yet (the visitor came in with the sound off): playMusic loads it.
+  // Not loaded yet (the sound was never switched on): playMusic loads it.
   scrollFaded = false
   if (wanted) pauseNow()
   else playMusic()

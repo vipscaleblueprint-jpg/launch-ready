@@ -12,7 +12,6 @@ import MobileWorks from './MobileWorks'
 import MobileFaqTestimonials from './MobileFaqTestimonials'
 import LaunchPlanSection from '../components/LaunchPlanSection'
 import ContactSection from '../components/ContactSection'
-import BookingModal from '../components/BookingModal'
 import './mobile.css'
 
 /*
@@ -63,7 +62,6 @@ export default function MobileApp() {
 
       {entered && <LetsTalkButton />}
       <MusicPlayer />
-      <BookingModal />
       <Lyrics />
     </main>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { closeBooking, getBooking, subscribe } from '../booking'
 import useHistoryBack from '../hooks/useHistoryBack'
+import { getLead, LEAD_STEP, submitLead, withLead } from '../leads'
 
 const BOOKING_COMPLETE_EVENTS = new Set([
   'msgsndr-booking-complete',
@@ -58,6 +59,78 @@ function BookingFrame({ url, title }) {
       />
     </div>
   )
+}
+
+const FIELD =
+  'mt-1.5 block w-full rounded-xl border border-black/20 bg-white px-4 py-3 text-base font-normal text-[#171717] outline-none transition-colors focus:border-brand-red focus:ring-2 focus:ring-brand-red/20'
+
+// First step: who they are, saved even if they never pick a time.
+function LeadForm({ source, onDone }) {
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    const name = data.get('name').trim()
+    const email = data.get('email').trim()
+    const nameField = e.currentTarget.elements.namedItem('name')
+    if (!name) {
+      nameField.setCustomValidity('Please enter your name.')
+      nameField.reportValidity()
+      return
+    }
+    submitLead({ name, email, source })
+    onDone()
+  }
+
+  return (
+    <div className="flex flex-1 overflow-y-auto px-6 py-10">
+      <form onSubmit={handleSubmit} className="m-auto w-full max-w-[400px]">
+        <h4 className="text-2xl font-black tracking-[-0.04em] text-[#171717] sm:text-3xl">First, who am I meeting?</h4>
+        <p className="mt-2 text-sm text-[#555]">Then pick a time that works for you.</p>
+
+        <label className="mt-7 block text-sm font-semibold">
+          Name
+          <input
+            name="name"
+            type="text"
+            autoComplete="name"
+            maxLength={120}
+            required
+            onInput={(e) => e.currentTarget.setCustomValidity('')}
+            className={FIELD}
+          />
+        </label>
+        <label className="mt-4 block text-sm font-semibold">
+          Email
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
+            title="name@example.com"
+            required
+            className={FIELD}
+          />
+        </label>
+
+        <button
+          type="submit"
+          className="mt-6 w-full cursor-pointer rounded-full bg-brand-red px-6 py-3.5 text-base font-bold text-white transition-colors hover:bg-brand-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
+        >
+          Choose a time
+        </button>
+        <p className="mt-4 text-center text-xs leading-relaxed text-[#666]">
+          By continuing, you agree I may email you about your call and my services. You can opt out anytime.
+        </p>
+      </form>
+    </div>
+  )
+}
+
+function BookingSteps({ url, title }) {
+  const [lead, setLead] = useState(getLead)
+  if (LEAD_STEP && !lead) return <LeadForm source={title} onDone={() => setLead(getLead())} />
+  return <BookingFrame url={withLead(url, lead)} title={title} />
 }
 
 export default function BookingModal() {
@@ -134,7 +207,7 @@ export default function BookingModal() {
             </div>
           </div>
 
-          {booking && <BookingFrame key={booking.url} url={booking.url} title={booking.title} />}
+          {booking && <BookingSteps key={booking.url} url={booking.url} title={booking.title} />}
         </div>
       </div>
     </dialog>

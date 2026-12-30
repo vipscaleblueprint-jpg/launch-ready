@@ -18,6 +18,15 @@ function isLeadConnectorFormSubmitted(data) {
   return Array.isArray(data) && data[0] === 'set-sticky-contacts' && data[1] === '_ud'
 }
 
+function submittedEmail(data) {
+  try {
+    const { email } = JSON.parse(data[2])
+    return typeof email === 'string' ? email : ''
+  } catch {
+    return ''
+  }
+}
+
 function isLeadConnectorBookingComplete(data) {
   if (!data) return false
   if (typeof data === 'string') {
@@ -360,7 +369,9 @@ export default function BookingModal() {
         event.origin === window.location.origin && event.data?.type === 'LAUNCH_READY_BOOKING_SUCCESS'
       const leadConnector = event.origin === 'https://api.leadconnectorhq.com'
       const fromLeadConnector = leadConnector && isLeadConnectorBookingComplete(event.data)
-      if (leadConnector && isLeadConnectorFormSubmitted(event.data)) trackLead(booking.title)
+      if (leadConnector && isLeadConnectorFormSubmitted(event.data)) {
+        trackLead(booking.title, submittedEmail(event.data))
+      }
 
       if (fromThankYouFrame || fromLeadConnector) {
         navigatingRef.current = true

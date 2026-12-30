@@ -32,14 +32,28 @@ try {
 }
 export const getLead = () => (LEAD_STEP ? current : null)
 
+// A short code for an email, so a shared computer doesn't keep the address itself.
+function scramble(text) {
+  let hash = 5381
+  for (const char of text) hash = (Math.imul(hash, 33) ^ char.codePointAt(0)) >>> 0
+  return hash.toString(36)
+}
+
 // The ads' conversion: name and email given, in our form or the calendar's.
-// Once per visit, so corrections and the booking itself don't count again.
+// Once per visit, so corrections and the booking itself don't count again, and
+// once per email in this browser, so neither does a later visit or another tab.
 const COUNTED = 'launch-ready-counted'
 let counted = false
-export function trackLead(source) {
+export function trackLead(source, email) {
   try {
     counted ||= sessionStorage.getItem(COUNTED) === '1'
     sessionStorage.setItem(COUNTED, '1')
+    if (email) {
+      const seen = JSON.parse(localStorage.getItem(COUNTED)) ?? []
+      const code = scramble(email.trim().toLowerCase())
+      if (seen.includes(code)) counted = true
+      else localStorage.setItem(COUNTED, JSON.stringify([...seen, code]))
+    }
   } catch {
     // Storage blocked: once per page load.
   }
@@ -64,7 +78,7 @@ export function submitLead({ firstName, lastName, email, source }) {
     // Same as above.
   }
 
-  trackLead(source)
+  trackLead(source, email)
   // `name` is for the first version of the script, which only knew full names.
   send({
     firstName,
